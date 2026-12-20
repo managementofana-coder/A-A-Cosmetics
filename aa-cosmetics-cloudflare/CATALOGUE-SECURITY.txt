@@ -1,0 +1,10 @@
+A&A COSMETICS — SERVER-SIDE CATALOGUE SECURITY
+
+This update moves products, prices, item discounts, volume/flavour price adjustments, stock, promotional discount settings, delivery fees, payment methods, and storefront settings into Cloudflare D1.
+
+Checkout no longer trusts browser prices or totals. It submits product IDs, selected option labels, and quantities. The Pages Function loads the authoritative product records, validates active variants and stock, calculates unit prices, promo discount, delivery fee, and final total, then writes the order. D1 triggers decrement inventory in the same atomic batch as order-item insertion. Cancelling an order restores stock; reopening a cancelled order reserves it again.
+
+IMPORTANT BEFORE DEPLOYMENT
+The D1 migration seeds the catalogue included in the supplied index.html. Custom products/settings/prices/stock edits that exist only in the old browser localStorage are not migrated. Record those changes before deploying and re-enter them in the new admin panel after the D1 binding and migrations are complete. Existing browser-only orders are also not automatically imported.
+
+Do not take live orders until you have tested: public catalogue load, admin login, admin save, price and variant calculation, promo code validation, delivery fee calculation, stock decrement, insufficient-stock rejection, order cancellation/restock, and order status persistence.
