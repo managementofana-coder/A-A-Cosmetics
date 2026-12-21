@@ -82,9 +82,24 @@ async function writeState(DB, state) {
 async function readState(DB) {
   let row = await DB.prepare('SELECT settings_json FROM store_settings WHERE id=1').first();
   if (!row) {
-    await writeState(DB, DEFAULT);
-    row = await DB.prepare('SELECT settings_json FROM store_settings WHERE id=1').first();
-  }
+  await DB.prepare(`
+    INSERT INTO store_settings (id, settings_json, updated_at)
+    VALUES (1, ?, ?)
+    ON CONFLICT(id) DO NOTHING
+  `).bind(
+    JSON.stringify(DEFAULT.settings),
+    new Date().toISOString()
+  ).run();
+
+  row = await DB.prepare(
+    'SELECT settings_json FROM store_settings WHERE id=1'
+  ).first();
+}
+
+if (!row) {
+  throw new Error('Store settings could not be initialized.');
+}
+
   const settings = JSON.parse(row.settings_json);
   const result = await DB.prepare('SELECT data_json, stock_qty, is_active FROM catalog_products WHERE is_archived = 0 ORDER BY sort_order ASC').all();
   const products = (result.results||[]).map(r => { const p=JSON.parse(r.data_json); p.qty=r.stock_qty; p.stock=!!r.is_active && r.stock_qty>0; return p; });
