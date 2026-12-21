@@ -12,18 +12,72 @@ function validProduct(p) {
   for (const opt of [...p.vols,...p.flavs]) if (!opt || !clean(opt.l,120) || !int(opt.d,0,1000000)) return false;
   return true;
 }
+
 async function writeState(DB, state) {
-  const existing = await DB.prepare('SELECT id FROM catalog_products').all();
+  const existing = await DB.prepare(
+    'SELECT id FROM catalog_products'
+  ).all();
+
   const keep = new Set(state.products.map(p => p.id));
   const statements = [];
-  for (const row of (existing.results || [])) if (!keep.has(row.id)) statements.push(DB.prepare('DELETE FROM catalog_products WHERE id=?').bind(row.id));
-  statements.push(DB.prepare(`INSERT INTO store_settings (id, settings_json, updated_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET settings_json=excluded.settings_json, updated_at=excluded.updated_at`).bind(JSON.stringify(state.settings), new Date().toISOString()));
-  state.products.forEach((p,i) => {
-    const preserveLiveStock = Number.isSafeInteger(p.baseQty) && p.qty === p.baseQty;
-    const cleanProduct = {...p}; delete cleanProduct.baseQty; delete cleanProduct.__baseQty;
-    statements.push(DB.prepare(`INSERT INTO catalog_products (id, sort_order, data_json, stock_qty, is_active) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET sort_order=excluded.sort_order, data_json=excluded.data_json, stock_qty=CASE WHEN ?=1 THEN catalog_products.stock_qty ELSE excluded.stock_qty END, is_active=excluded.is_active`).bind(p.id,i,JSON.stringify(cleanProduct),p.stock===false?0:p.qty,p.stock===false?0:1,preserveLiveStock?1:0));
+
+  // Archive removed products instead of deleting them.
+  for (const row of (existing.results || [])) {
+    if (!keep.has(row.id)) {
+      statements.push(
+        DB.prepare(
+          'UPDATE catalog_products SET is_archived=1, is_active=0 WHERE id=?'
+        ).bind(row.id)
+      );
+    }
+  }
+
+  statements.push(
+    DB.prepare(`
+      INSERT INTO store_settings (id, settings_json, updated_at)
+      VALUES (1, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        settings_json=excluded.settings_json,
+        updated_at=excluded.updated_at
+    `).bind(JSON.stringify(state.settings), new Date().toISOString())
+  );
+
+  state.products.forEach((p, i) => {
+    const preserveLiveStock =
+      Number.isSafeInteger(p.baseQty) && p.qty === p.baseQty;
+
+    const cleanProduct = { ...p };
+    delete cleanProduct.baseQty;
+    delete cleanProduct.__baseQty;
+
+    statements.push(
+      DB.prepare(`
+        INSERT INTO catalog_products
+          (id, sort_order, data_json, stock_qty, is_active, is_archived)
+        VALUES (?, ?, ?, ?, ?, 0)
+        ON CONFLICT(id) DO UPDATE SET
+          sort_order=excluded.sort_order,
+          data_json=excluded.data_json,
+          stock_qty=CASE
+            WHEN ?=1 THEN catalog_products.stock_qty
+            ELSE excluded.stock_qty
+          END,
+          is_active=excluded.is_active,
+          is_archived=0
+      `).bind(
+        p.id,
+        i,
+        JSON.stringify(cleanProduct),
+        p.stock === false ? 0 : p.qty,
+        p.stock === false ? 0 : 1,
+        preserveLiveStock ? 1 : 0
+      )
+    );
   });
+
   await DB.batch(statements);
+}
+
 }
 async function readState(DB) {
   let row = await DB.prepare('SELECT settings_json FROM store_settings WHERE id=1').first();
@@ -32,7 +86,7 @@ async function readState(DB) {
     row = await DB.prepare('SELECT settings_json FROM store_settings WHERE id=1').first();
   }
   const settings = JSON.parse(row.settings_json);
-  const result = await DB.prepare('SELECT data_json, stock_qty, is_active FROM catalog_products ORDER BY sort_order ASC').all();
+  const result = await DB.prepare('SELECT data_json, stock_qty, is_active FROM catalog_products WHERE is_archived = 0 ORDER BY sort_order ASC').all();
   const products = (result.results||[]).map(r => { const p=JSON.parse(r.data_json); p.qty=r.stock_qty; p.stock=!!r.is_active && r.stock_qty>0; return p; });
   return {settings,products};
 }
