@@ -78,7 +78,7 @@ async function writeState(DB, state) {
   await DB.batch(statements);
 }
 
-}
+
 async function readState(DB) {
   let row = await DB.prepare('SELECT settings_json FROM store_settings WHERE id=1').first();
   if (!row) {
