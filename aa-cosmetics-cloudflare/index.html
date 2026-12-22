@@ -237,7 +237,7 @@ function viewCat(c){
 
 /* ----- Product detail ----- */
 let D={p:null,vi:0,fi:0,gi:0,qty:1,rel:0};
-const gal=p=>{const variant=p.vols?.[D.vi]?.img||p.flavs?.[D.fi]?.img; if(variant)return [variant]; const imgs=Array.isArray(p.images)?p.images.filter(Boolean):[]; return [...new Set([p.img,...imgs].filter(Boolean))]};
+const gal=p=>{const variants=[p.vols?.[D.vi]?.img,p.flavs?.[D.fi]?.img].filter(x=>typeof x==='string'&&x.trim());const main=[p.img,...(Array.isArray(p.images)?p.images:[])].filter(x=>typeof x==='string'&&x.trim());return [...new Set(variants.length?variants:main)];};
 const dprice=()=>price(D.p,(D.p.vols[D.vi]?.d||0)+(D.p.flavs[D.fi]?.d||0));
 function viewProduct(id){
  const p=byId(id)||S.products[0];D={p,vi:0,fi:0,gi:0,qty:1,rel:D.rel||0};const ok=avail(p),others=S.products.filter(x=>x.id!==p.id&&x.page===p.page);
