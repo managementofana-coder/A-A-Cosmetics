@@ -121,7 +121,7 @@ export async function onRequestPost({request,env}) {
   const len=Number(request.headers.get('Content-Length')||0); if(len>MAX_BODY) return json({error:'Store update is too large.'},413);
   let body; try { const raw=await request.text(); if(raw.length>MAX_BODY) return json({error:'Store update is too large.'},413); body=JSON.parse(raw); } catch { return json({error:'Invalid store update.'},400); }
   const settings=body?.settings, products=body?.products;
-  if(!settings || typeof settings!=='object' || !Array.isArray(products) || products.length<1 || products.length>80 || !products.every(validProduct)) return json({error:'Please check the store settings and product catalogue.'},400);
+  if(!settings || typeof settings!=='object' || !Array.isArray(products) || products.length>80 || !products.every(validProduct)) return json({error:'Please check the store settings and product catalogue.'},400);
   if(new Set(products.map(p=>p.id)).size!==products.length) return json({error:'Product IDs must be unique.'},400);
   if(!Array.isArray(settings.delivery)||!Array.isArray(settings.payment)||!settings.promo||typeof settings.t!=='object') return json({error:'Store delivery, payment, promotion, or page settings are invalid.'},400);
   for(const d of settings.delivery) if(!clean(d.id,80)||!clean(d.label,160)||!int(d.fee)||typeof d.on!=='boolean') return json({error:'A delivery option is invalid.'},400);
