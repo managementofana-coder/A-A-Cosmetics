@@ -258,18 +258,25 @@ function viewProduct(id){
   <div class="overflow-hidden select-none touch-pan-y"><div id="rg" class="flex gap-gutter-lg transition-transform duration-500 ease-out">${others.map(x=>`<a href="#/p/${x.id}" draggable="false" class="w-[78%] sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 bg-light-surface-bright rounded-md p-gutter-md border border-light-outline-variant/60 flex flex-col gap-gutter-sm hover:-translate-y-0.5 transition-transform"><div class="aspect-square w-full overflow-hidden rounded bg-light-surface-container-low"><img loading="lazy" decoding="async" src="${x.img}" alt="${esc(x.name)}" class="w-full h-full object-cover"></div><div class="flex items-center justify-between gap-gutter-xs flex-wrap"><span class="text-label-sm uppercase text-light-primary">${esc(x.brand)}</span><span class="font-mono text-label-sm">${money(price(x))}</span></div><h3 class="font-headline text-title-md">${esc(x.name)}</h3></a>`).join('')}</div></div></div></section>`;
 }
 function descriptionMarkup(raw){
- const lines=String(raw||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ const source=String(raw||'').replace(/\r\n?/g,'\n')
+  .replace(/\s+(?=#{1,3}\s)/g,'\n')
+  .replace(/\s+(?=[•]\s)/g,'\n')
+  .replace(/\s+(?=\d+\.\s)/g,'\n')
+  .replace(/\s+(?=-\s)/g,'\n');
+ const lines=source.split('\n').map(x=>x.trim()).filter(Boolean);
  if(!lines.length)return '';
- const headings=new Set(["Why You'll Love It","How to Use","Ingredients"]);
- let html='',list=[];
- const flush=()=>{if(list.length){html+=`<ul class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm mt-gutter-sm">${list.map(x=>`<li class="flex items-start gap-gutter-sm rounded-md bg-light-surface-container-low p-gutter-md text-body-md"><span class="text-light-primary mt-0.5">${ICON('check_circle')}</span><span>${esc(x)}</span></li>`).join('')}</ul>`;list=[]}};
- for(const line of lines){
-  if(headings.has(line)){flush();html+=`<h3 class="font-headline text-title-lg mt-gutter-lg mb-gutter-xs">${esc(line)}</h3>`;continue}
-  if(line.startsWith('• ')||line.startsWith('- ')){list.push(line.slice(2));continue}
+ let html='',list=[],numbered=[];
+ const flush=()=>{if(list.length){html+=\`<ul class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm mt-gutter-sm">\${list.map(x=>\`<li class="flex items-start gap-gutter-sm rounded-md bg-light-surface-container-low p-gutter-md text-body-md"><span class="text-light-primary mt-0.5">\${ICON('check_circle')}</span><span>\${esc(x)}</span></li>\`).join('')}</ul>\`;list=[]}if(numbered.length){html+=\`<ol class="flex flex-col gap-gutter-sm mt-gutter-sm">\${numbered.map(x=>\`<li class="flex items-start gap-gutter-sm rounded-md bg-light-surface-container-low p-gutter-md text-body-md"><span class="font-mono text-light-primary">\${x.n}</span><span>\${esc(x.t)}</span></li>\`).join('')}</ol>\`;numbered=[]}};
+ for(let line of lines){
+  const heading=line.match(/^#{1,3}\s*(.+)$/);
+  if(heading){flush();const title=heading[1].replace(/\*\*/g,'').trim();if(title.toLowerCase()==='ingredients'){html+=\`<h3 class="font-headline text-title-lg mt-gutter-lg mb-gutter-xs">Ingredients</h3>\`;continue}html+=\`<h3 class="font-headline text-title-lg mt-gutter-lg mb-gutter-xs">\${esc(title)}</h3>\`;continue}
+  if(/^\*\*.+\*\*$/.test(line)){flush();html+=\`<p class="font-headline text-title-md text-light-primary mt-gutter-xs">\${esc(line.replace(/^\*\*|\*\*$/g,''))}</p>\`;continue}
+  if(line.startsWith('• ')||line.startsWith('- ')){numbered.length&&flush();list.push(line.slice(2));continue}
+  const num=line.match(/^(\d+)\.\s*(.+)$/);if(num){list.length&&flush();numbered.push({n:num[1]+'.',t:num[2]});continue}
   flush();
-  if(/^Styling Tip:/i.test(line)){const tip=line.replace(/^Styling Tip:\\s*/i,'');html+=`<div class="mt-gutter-md rounded-md border border-light-outline-variant/60 bg-light-secondary-container/40 p-gutter-md"><p class="text-label-sm uppercase tracking-wider text-light-primary mb-1">Styling Tip</p><p class="text-body-md leading-relaxed">${esc(tip)}</p></div>`;continue}
-  if(/^Ingredients:/i.test(line)){const ingredients=line.replace(/^Ingredients:\\s*/i,'');html+=`<div class="mt-gutter-md rounded-md bg-light-surface-container-low p-gutter-md"><h3 class="font-headline text-title-md mb-2">Ingredients</h3><p class="text-body-sm leading-relaxed text-light-on-surface-variant">${esc(ingredients)}</p></div>`;continue}
-  html+=`<p class="text-body-md leading-relaxed text-light-on-surface-variant mt-gutter-sm">${esc(line)}</p>`;
+  if(/^Styling Tip:/i.test(line)){const tip=line.replace(/^Styling Tip:\s*/i,'');html+=\`<div class="mt-gutter-md rounded-md border border-light-outline-variant/60 bg-light-secondary-container/40 p-gutter-md"><p class="text-label-sm uppercase tracking-wider text-light-primary mb-1">Styling Tip</p><p class="text-body-md leading-relaxed">\${esc(tip)}</p></div>\`;continue}
+  if(/^Ingredients:/i.test(line)){const ingredients=line.replace(/^Ingredients:\s*/i,'');html+=\`<div class="mt-gutter-md rounded-md bg-light-surface-container-low p-gutter-md"><h3 class="font-headline text-title-md mb-2">Ingredients</h3><p class="text-body-sm leading-relaxed text-light-on-surface-variant">\${esc(ingredients)}</p></div>\`;continue}
+  html+=\`<p class="text-body-md leading-relaxed text-light-on-surface-variant mt-gutter-sm">\${esc(line.replace(/\*\*/g,''))}</p>\`;
  }
  flush();return html;
 }
