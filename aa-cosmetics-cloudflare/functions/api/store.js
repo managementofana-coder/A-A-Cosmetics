@@ -4,12 +4,16 @@ const DEFAULT = {"settings":{"brand":"A&A COSMETICS","wa":"94705287441","email":
 const MAX_BODY = 256 * 1024;
 const clean = (v, n) => typeof v === 'string' ? v.trim().slice(0,n) : '';
 const int = (v, min=0, max=100000000) => Number.isSafeInteger(v) && v >= min && v <= max;
+function validImage(value) {
+  return value === undefined || value === '' || (typeof value === 'string' && value.length <= 2048 && /^https:\/\//i.test(value));
+}
 function validProduct(p) {
   if (!p || typeof p !== 'object' || !/^[A-Za-z0-9_-]{1,80}$/.test(p.id || '')) return false;
-  if (!clean(p.name,160) || !clean(p.brand,120) || !['skincare','haircare','bodycare'].includes(p.cat)) return false;
+  if (!clean(p.name,160) || !clean(p.brand,120) || !['skincare','haircare','bodycare','babycare'].includes(p.cat)) return false;
   if (!int(p.price) || !int(p.qty,0,100000) || !int(p.disc,0,100)) return false;
+  if (!validImage(p.img) || (p.images !== undefined && (!Array.isArray(p.images) || p.images.length > 30 || !p.images.every(validImage)))) return false;
   if (!Array.isArray(p.vols) || !Array.isArray(p.flavs) || p.vols.length>30 || p.flavs.length>30) return false;
-  for (const opt of [...p.vols,...p.flavs]) if (!opt || !clean(opt.l,120) || !int(opt.d,0,1000000)) return false;
+  for (const opt of [...p.vols,...p.flavs]) if (!opt || !clean(opt.l,120) || !int(opt.d,0,1000000) || !validImage(opt.img)) return false;
   return true;
 }
 
