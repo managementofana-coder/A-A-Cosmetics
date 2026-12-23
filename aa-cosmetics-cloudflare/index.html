@@ -133,7 +133,7 @@ t:{heroEyebrow:'YOUR BEAUTY, YOUR CONFIDENCE',heroHeadline:'Your Beauty Deserves
 skincareEy:'Skincare Collection',skincareH:'Give Your Skin the Care It Deserves.',skincareD:'Healthy-looking skin starts with the right products. Explore our collection of authentic skincare essentials designed to help you cleanse, hydrate, nourish, and bring out your natural glow.',
 haircareEy:'Haircare Collection',haircareH:'Love Your Hair. Care for Every Strand.',haircareD:'Beautiful hair begins with proper care. Find the right essentials to nourish, strengthen, and maintain healthy-looking hair.',
 bodycareEy:'Bodycare Collection',bodycareH:'A Little Care Goes a Long Way.',bodycareD:'Make every day feel like self-care with bodycare essentials that leave you feeling refreshed, nourished, and confident.',
-babycareEy:'Baby Care Collection',babycareH:'Gentle Care for Your Little Ones.',babycareD:'Discover gentle baby care essentials designed to keep your little ones clean, comfortable, and cared for.',
+babycareEy:'Babycare Collection',babycareH:'Gentle Care for Your Little Ones.',babycareD:'Discover gentle baby care essentials designed to keep your little ones clean, comfortable, and cared for.',
 othersEy:'More to Explore',othersH:'Discover More Beauty Essentials.',othersD:'Explore more carefully selected beauty and personal care essentials for your everyday needs.',
 ctaH:'Ready to Refresh Your Beauty Routine?',ctaD:'Explore our collection of authentic beauty products and find your new favourites today.',footSum:'Your trusted destination for 100% authentic skincare, haircare, and bodycare essentials delivered islandwide.',tag:'Authentic Beauty. Confident You.'},
 products:[...HOME,...CATP],
@@ -166,7 +166,7 @@ const stockPill=ok=>ok?`<span class="inline-flex items-center gap-1 px-2 py-0.5 
 const priceBlock=(p,x=0)=>p.disc>0?`<div class="flex flex-col"><div class="flex items-center gap-1.5 flex-wrap"><span class="font-mono text-label-sm text-light-on-surface-variant line-through">${money(price({...p,disc:0},x))}</span><span class="px-1.5 py-0.5 rounded bg-light-error-container text-light-on-error-container font-mono text-label-sm">-${p.disc}%</span></div><span class="font-mono text-mono-md text-light-primary">${money(price(p,x))}</span></div>`:`<span class="font-mono text-mono-md">${money(price(p,x))}</span>`;
 
 /* ===== CHROME (header / footer) ===== */
-const NAV=[['Home','#/'],['Skincare','#/s/skincare'],['Haircare','#/s/haircare'],['Bodycare','#/s/bodycare'],['Baby Care','#/s/babycare'],['Others','#/s/others'],['Customer Reviews','#/s/reviews'],['Contact Us','#/s/contact']];
+const NAV=[['Home','#/'],['Skincare','#/s/skincare'],['Haircare','#/s/haircare'],['Bodycare','#/s/bodycare'],['Babycare','#/s/babycare'],['Others','#/s/others'],['Customer Reviews','#/s/reviews'],['Contact Us','#/s/contact']];
 function chrome(){
  const [b1,...b2]=S.brand.split(' ');
  const logo=`<span class="text-[32px] leading-none font-semibold">${esc(b1)}</span><span class="text-[11px] tracking-[.2em] uppercase font-body">${esc(b2.join(' '))}</span>`;
@@ -306,7 +306,7 @@ function hero(){
  const end=e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;Math.abs(dx)>40?go(H.i+(dx<0?1:-1)):go(H.i);auto()};vp.onpointerup=end;vp.onpointercancel=end;
 }
 function sdown(){const b=$('#sdown'),home=!!$('#home');b.hidden=!home;if(!home)return;
-const steps=[['skincare','Skincare'],['haircare','Haircare'],['bodycare','Bodycare'],['babycare','Baby Care'],['others','Others'],['our-promise','Our Promise'],['reviews','Customer Stories'],['delivery-payment','Delivery & Payments'],['contact','Bottom of Page']];
+const steps=[['skincare','Skincare'],['haircare','Haircare'],['bodycare','Bodycare'],['babycare','Babycare'],['others','Others'],['our-promise','Our Promise'],['reviews','Customer Stories'],['delivery-payment','Delivery & Payments'],['contact','Bottom of Page']];
  for(const s of steps){const el=document.getElementById(s[0]);if(el&&el.getBoundingClientRect().top>160){sdown.t=el;$('#sdl').textContent='Scroll Down · '+s[1];$('#sdi').textContent='keyboard_arrow_down';return}}
  sdown.t=null;$('#sdl').textContent='Back to Top';$('#sdi').textContent='keyboard_arrow_up'}
 addEventListener('scroll',sdown,{passive:true});
@@ -512,7 +512,7 @@ const A_={
  areset(){if(!confirm('Reset every storefront setting and product to defaults? Securely stored customer orders will be kept.'))return;const savedOrders=W.orders;W=cl(DEF);delete W.passcode;W.orders=savedOrders;ai=0;dirty=true;chrome();aRe();toast('Defaults loaded. Press Save & Confirm Changes to publish them.')},
  addhero(){const v=$('#newhero').value.trim();if(!v)return;W.hero.push(v);dirty=true;aRe()},rmhero(d){if(W.hero.length<=1)return toast('At least one hero image is required.');W.hero.splice(+d.i,1);dirty=true;aRe()},
  addprod(){W.products.push({id:'prod-'+Date.now(),cat:'skincare',brand:'Sample Brand',name:'New Beauty Product',desc:'Short product summary.',long:'Detailed product description.',price:3500,disc:0,badge:'NEW',stock:true,qty:10,img:im('sk1'),vols:[],flavs:[],hl:[],page:'home'});ai=W.products.length-1;dirty=true;aRe()},
- delprod(){if(!W.products.length||!confirm('Delete this product?'))return;W.products.splice(ai,1);ai=0;dirty=true;aRe()},clearproducts(){if(!W.products.length)return toast('The catalogue is already empty.');if(!confirm('Remove ALL products from every category, including Baby Care? Categories and customer order history will remain.'))return;W.products=[];ai=0;dirty=true;aRe();toast('All products removed from the editor. Press Save & Confirm Changes to publish.')},
+ delprod(){if(!W.products.length||!confirm('Delete this product?'))return;W.products.splice(ai,1);ai=0;dirty=true;aRe()},clearproducts(){if(!W.products.length)return toast('The catalogue is already empty.');if(!confirm('Remove ALL products from every category, including Babycare? Categories and customer order history will remain.'))return;W.products=[];ai=0;dirty=true;aRe();toast('All products removed from the editor. Press Save & Confirm Changes to publish.')},
  addimg(){const p=W.products[ai];p.images=Array.isArray(p.images)?p.images:[];p.images.push('');dirty=true;aRe()},rmimg(d){const p=W.products[ai];if(Array.isArray(p.images))p.images.splice(+d.i,1);dirty=true;aRe()},
  addv(){W.products[ai].vols.push({l:'100 ml',d:0,img:''});dirty=true;aRe()},rmv(d){W.products[ai].vols.splice(+d.i,1);dirty=true;aRe()},
  addf(){W.products[ai].flavs.push({l:'New Flavour',d:0,img:''});dirty=true;aRe()},rmf(d){W.products[ai].flavs.splice(+d.i,1);dirty=true;aRe()},
