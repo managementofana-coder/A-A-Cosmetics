@@ -30,6 +30,7 @@ FILES TO COPY INTO THE ROOT OF YOUR EXISTING GITHUB REPOSITORY
 - functions/api/order-status.js
 - migrations/0001_orders_and_login_limits.sql
 - migrations/0002_catalogue_settings_inventory.sql
+- migrations/0003_catalogue_archive_flag.sql
 
 Do NOT copy Vercel files. This package has no Vercel configuration.
 
@@ -39,7 +40,8 @@ SETUP A — CREATE THE D1 DATABASE
 3. Open that database's Console.
 4. Run all SQL from migrations/0001_orders_and_login_limits.sql in the D1 Console.
 5. Then run all SQL from migrations/0002_catalogue_settings_inventory.sql in the same Console.
-6. Confirm that tables named `orders`, `admin_login_attempts`, `store_settings`, `catalog_products`, and `order_items` exist.
+6. Then run all SQL from migrations/0003_catalogue_archive_flag.sql in the same Console. This adds the `is_archived` column required by the current catalogue API; without it, catalogue reads and admin saves fail.
+7. Confirm that tables named `orders`, `admin_login_attempts`, `store_settings`, `catalog_products`, and `order_items` exist, and that `catalog_products` includes `is_archived`.
 
 SETUP B — BIND D1 TO PAGES
 1. Open Workers & Pages -> your A&A Cosmetics Pages project.
