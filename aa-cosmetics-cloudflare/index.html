@@ -363,7 +363,7 @@ async function saveStoreToServer(store){
 async function verifyAdminSession(){
  try{const res=await fetch('/api/admin-session',{method:'GET',credentials:'same-origin',cache:'no-store'});const data=await res.json();if(res.ok&&data.authenticated&&location.hash==='#/admin'){await refreshStoreFromServer();adminOn=true;W=cl(S);W.products.forEach(p=>p.__baseQty=p.qty);W.orders=await loadAdminOrders();ai=0;dirty=false;aRe(false)}}catch(_){/* keep the locked admin screen visible if the API is unavailable */}
 }
-addEventListener('hashchange',()=>{adminOn=location.hash!=='#/admin'?adminOn:adminOn;route()});
+addEventListener('hashchange',()=>{$('#mnav').hidden=true;$('#sbar').hidden=true;$('#sres').hidden=true;$('#sst').hidden=true;route()});
 
 /* ===== CART & CHECKOUT ===== */
 const cartKey=(id,v,f)=>[id,v,f].join('|');
