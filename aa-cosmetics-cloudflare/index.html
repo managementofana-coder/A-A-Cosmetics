@@ -270,6 +270,28 @@ input,textarea,select{border-radius:2px!important}
   border-radius:14px!important;
  }
 }
+
+/* Hero slideshow arrows: keep chevrons, remove visible button frames */
+#home #hv button[data-a="hprev"],
+#home #hv button[data-a="hnext"]{
+ width:44px!important;height:52px!important;padding:0!important;
+ border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;
+ color:#29251F!important;opacity:.82;
+}
+#home #hv button[data-a="hprev"]:hover,
+#home #hv button[data-a="hnext"]:hover{
+ background:transparent!important;color:#A88955!important;
+ box-shadow:none!important;opacity:1;transform:translateY(-50%) scale(1.12);
+}
+#home #hv button[data-a="hprev"] .material-symbols-outlined,
+#home #hv button[data-a="hnext"] .material-symbols-outlined{
+ font-size:28px!important;
+}
+@media(max-width:639px){
+ #home #hv button[data-a="hprev"],#home #hv button[data-a="hnext"]{width:36px!important;height:44px!important}
+}
+
 </style>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
