@@ -28,8 +28,12 @@ body{min-width:320px}
 #nav a{position:relative;padding:8px 0}
 #nav a:hover{color:#894C5A}
 #hv{isolation:isolate}
-@media(max-width:639px){#sbar{padding-bottom:10px}#mnav{max-height:70vh;overflow-y:auto}#hv{border-radius:18px}#home{padding-top:12px;padding-bottom:30px}}
-@media(min-width:1024px){#home h1{max-width:11ch}#home #hv{min-height:430px}}
+@media(max-width:639px){#sbar{padding-bottom:10px}#mnav{max-height:70vh;overflow-y:auto}#hv{border-radius:18px}#home{padding-top:12px;padding-bottom:30px}
+.info-swipe-track{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:0 16px 18px;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.info-swipe-track::-webkit-scrollbar{display:none}.info-swipe-track>section{flex:0 0 88%;min-width:0;scroll-snap-align:start;border-radius:18px;overflow:hidden;padding-top:32px;padding-bottom:32px}
+.info-swipe-hint{display:block;text-align:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#806c70;padding:20px 12px 12px}
+}
+@media(min-width:640px){.info-swipe-track{display:flex;flex-direction:column}.info-swipe-track>section{width:100%}.info-swipe-hint{display:none}}@media(min-width:1024px){#home h1{max-width:11ch}#home #hv{min-height:430px}}
 button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #894C5A;outline-offset:3px}
 img{color:transparent}
@@ -319,13 +323,19 @@ const steps=[['skincare','Skincare'],['haircare','Haircare'],['bodycare','Bodyca
 addEventListener('scroll',sdown,{passive:true});
 
 /* ===== ROUTER ===== */
+function setupInfoSwipe(){
+ const ids=['our-promise','reviews','delivery-payment'];const sections=ids.map(id=>document.getElementById(id)).filter(Boolean);if(sections.length!==3)return;
+ const track=document.createElement('div');track.id='info-swipe-track';track.className='info-swipe-track';
+ const hint=document.createElement('p');hint.className='info-swipe-hint';hint.textContent='Swipe to explore  ·  Our Promise  ·  Customer Stories  ·  Delivery & Payments';
+ sections[0].parentNode.insertBefore(hint,sections[0]);sections[0].parentNode.insertBefore(track,sections[0]);sections.forEach(section=>track.appendChild(section));
+}
 function route(){
  const [,r,a]=(location.hash||'#/').split('/');const view=$('#view');clearInterval(H.t);
  const initialRoute=!route._started;route._started=true;
  if(r==='admin'){view.innerHTML=adminView();if(initialRoute)window.scrollTo(0,0);if(!adminOn)verifyAdminSession();return}
  if(r==='c'){view.innerHTML=viewCat(a);if(initialRoute)window.scrollTo(0,0)}
  else if(r==='p'){view.innerHTML=viewProduct(a);paintDetail();if(initialRoute)window.scrollTo(0,0);D.rel=0}
- else{view.innerHTML=viewHome();hero();if(r==='s'&&a){setTimeout(()=>document.getElementById(a)?.scrollIntoView({behavior:'auto',block:'start'}),50)}else if(initialRoute)window.scrollTo(0,0)}
+ else{view.innerHTML=viewHome();hero();setupInfoSwipe();if(r==='s'&&a){setTimeout(()=>document.getElementById(a)?.scrollIntoView({behavior:'auto',block:'start'}),50)}else if(initialRoute)window.scrollTo(0,0)}
  sdown();
 }
 async function loadAdminOrders(){
