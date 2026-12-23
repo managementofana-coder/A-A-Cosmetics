@@ -384,6 +384,21 @@ input,textarea,select{border-radius:2px!important}
  #home #hv button[data-a="hprev"],#home #hv button[data-a="hnext"]{width:36px!important;height:44px!important}
 }
 
+
+/* Correct mobile hero headline width AFTER all previous mobile rules */
+@media(max-width:639px){
+ #home .order-2 h1{
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  font-size:clamp(2.35rem,8.4vw,2.85rem)!important;
+  line-height:1.02!important;
+  letter-spacing:-.045em!important;
+  text-wrap:initial!important;
+  white-space:normal!important;
+ }
+}
 </style>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
@@ -559,7 +574,7 @@ function viewHome(){
  const std=S.delivery[0]||{fee:450};
  return `<section id="home" class="py-5 md:py-12 lg:py-16 bg-[linear-gradient(180deg,#FAF8F3_0%,#F3EEE5_100%)]"><div class="${wrap()}"><div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
  <div class="order-2 lg:col-span-6 lg:order-1 flex flex-col gap-gutter-lg md:gap-gutter-xl"><div class="flex flex-col gap-gutter-md">${eyebrow(T.heroEyebrow)}<h1 class="font-headline text-display-lg-mobile md:text-display-lg text-balance">${esc(T.heroHeadline)}</h1><p class="hidden sm:block text-body-lg text-light-on-surface-variant max-w-prose">${esc(T.heroDesc)}</p><details class="sm:hidden max-w-prose text-light-on-surface-variant"><summary class="cursor-pointer list-none text-label-lg font-semibold text-light-primary">More <span class="inline-block ml-1">⌄</span></summary><p class="pt-2 text-body-md leading-relaxed">${esc(T.heroDesc)}</p></details></div>
-  <div class="flex flex-row flex-nowrap items-stretch gap-2 w-full sm:w-auto"><a href="#/s/skincare" class="${PRI}flex-1 min-w-0 justify-center text-center whitespace-nowrap px-3 sm:px-gutter-xl py-3.5 text-[11px] sm:text-label-lg uppercase tracking-wider">${esc(T.cta1)}</a><a href="#/c/skincare" class="${SEC}flex-1 min-w-0 justify-center text-center whitespace-nowrap px-2 sm:px-gutter-lg py-3.5 text-[10px] sm:text-label-lg uppercase tracking-wider">${esc(T.cta2)}</a></div>
+  <div class="flex flex-row flex-nowrap items-stretch gap-2 w-full sm:w-auto"><a href="#/s/skincare" class="${PRI}flex-1 min-w-0 justify-center text-center whitespace-nowrap px-3 sm:px-gutter-xl py-3.5 text-[11px] sm:text-label-lg uppercase tracking-wider">${esc(T.cta1)}</a><a href="#skincare" onclick="event.preventDefault();document.getElementById('skincare').scrollIntoView({behavior:'smooth',block:'start'})" class="${SEC}flex-1 min-w-0 justify-center text-center whitespace-nowrap px-2 sm:px-gutter-lg py-3.5 text-[10px] sm:text-label-lg uppercase tracking-wider">${esc(T.cta2)}</a></div>
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-outline-variant/60">${[['verified',T.tr1],['workspace_premium',T.tr2],['local_shipping',T.tr3]].map(x=>`<div class="flex items-center gap-gutter-sm">${ICON(x[0],'text-light-primary !text-[20px]')}<span class="text-body-md">${esc(x[1])}</span></div>`).join('')}</div></div>
  <div class="order-1 lg:col-span-6 lg:order-2 flex flex-col gap-gutter-sm"><div id="hv" class="relative rounded-2xl overflow-hidden bg-light-surface-container-low border border-light-outline-variant/40 shadow-[0_18px_55px_rgba(41,37,38,0.10)] aspect-[5/4] md:aspect-[4/3] select-none touch-pan-y cursor-grab"><div id="ht" class="flex h-full transition-transform duration-500 ease-out"></div>
   <button data-a="hprev" aria-label="Previous hero image" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-light-surface-bright/95 border border-light-outline-variant shadow-md hover:bg-light-primary hover:text-light-on-primary flex items-center justify-center">${ICON('chevron_left')}</button>
