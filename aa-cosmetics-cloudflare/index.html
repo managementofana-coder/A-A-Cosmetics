@@ -335,8 +335,8 @@ function route(){
  const [,r,a]=(location.hash||'#/').split('/');const view=$('#view');clearInterval(H.t);
  const initialRoute=!route._started;route._started=true;
  if(r==='admin'){view.innerHTML=adminView();if(initialRoute)window.scrollTo(0,0);if(!adminOn)verifyAdminSession();return}
- if(r==='c'){view.innerHTML=viewCat(a);if(initialRoute)window.scrollTo(0,0)}
- else if(r==='p'){view.innerHTML=viewProduct(a);paintDetail();if(initialRoute)window.scrollTo(0,0);D.rel=0}
+ if(r==='c'){view.innerHTML=viewCat(a);window.scrollTo(0,0)}
+ else if(r==='p'){view.innerHTML=viewProduct(a);paintDetail();window.scrollTo(0,0);D.rel=0}
  else{view.innerHTML=viewHome();hero();setupInfoSwipe();if(r==='s'&&a){setTimeout(()=>document.getElementById(a)?.scrollIntoView({behavior:'auto',block:'start'}),50)}else if(initialRoute)window.scrollTo(0,0)}
  sdown();
 }
