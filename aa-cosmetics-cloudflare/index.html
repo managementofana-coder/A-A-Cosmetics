@@ -117,6 +117,107 @@ input,textarea,select{border-radius:2px!important}
 
 /* ===== CONSISTENT SOFT-CURVE UI FINISH ===== */
 
+
+/* ===== EYE-CATCHING PREMIUM HOMEPAGE HERO ===== */
+#home{
+ position:relative!important;
+ isolation:isolate;
+ overflow:hidden;
+ background:
+  radial-gradient(ellipse at 86% 14%,rgba(217,198,160,.34),transparent 34%),
+  radial-gradient(ellipse at 7% 82%,rgba(232,220,197,.48),transparent 33%),
+  linear-gradient(118deg,#FCFAF6 0%,#F7F1E7 48%,#EDE2D0 100%)!important;
+}
+#home:before,#home:after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;
+}
+#home:before{width:360px;height:360px;right:-180px;top:-190px;border:1px solid rgba(168,137,85,.25);box-shadow:0 0 0 28px rgba(168,137,85,.035),0 0 0 58px rgba(168,137,85,.025)}
+#home:after{width:240px;height:240px;left:-150px;bottom:-140px;border:1px solid rgba(168,137,85,.20);box-shadow:0 0 0 24px rgba(168,137,85,.03)}
+#home>.max-w-7xl{position:relative;z-index:1}
+#home .grid{align-items:center!important}
+#home h1{
+ max-width:12ch;
+ font-size:clamp(3.15rem,5.3vw,5.4rem)!important;
+ line-height:.96!important;
+ letter-spacing:-.045em!important;
+ text-wrap:balance;
+ color:#29251F;
+ text-shadow:0 2px 0 rgba(255,255,255,.35);
+}
+#home h1:after{
+ content:"";display:block;width:76px;height:3px;margin-top:22px;
+ border-radius:999px;background:linear-gradient(90deg,#A88955,#D9C6A0);
+}
+#home .grid>div:first-child>div:first-child>p,
+#home .grid>div:first-child>div:first-child>details{
+ font-size:clamp(15px,1.15vw,18px)!important;
+ line-height:1.8!important;
+ max-width:53ch;
+}
+#home a[href="#/s/skincare"],#home a[href="#/s/haircare"]{
+ min-height:54px;
+ box-shadow:0 9px 22px rgba(120,94,54,.13);
+ transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,background .3s ease!important;
+}
+#home a[href="#/s/skincare"]:hover,#home a[href="#/s/haircare"]:hover{
+ transform:translateY(-3px);
+ box-shadow:0 15px 30px rgba(120,94,54,.20);
+}
+#home a[href="#/s/skincare"]{background:linear-gradient(135deg,#B99B66,#9E7E49)!important}
+#home a[href="#/s/haircare"]{background:rgba(255,255,255,.76)!important;border:1px solid #B99B66!important}
+#home .grid>div:first-child>div:last-child{
+ gap:clamp(10px,1.5vw,24px)!important;
+ padding-top:20px!important;
+ border-color:rgba(168,137,85,.32)!important;
+}
+#home .grid>div:first-child>div:last-child>div{
+ min-height:54px;padding:10px 12px;border-radius:15px;
+ background:rgba(255,255,255,.48);
+ border:1px solid rgba(217,198,160,.34);
+}
+#home .grid>div:first-child>div:last-child>div span:last-child{
+ font-size:13px;line-height:1.45;font-weight:600;color:#554A39;
+}
+#home #hv{
+ border:1px solid rgba(255,255,255,.9)!important;
+ border-radius:28px!important;
+ box-shadow:0 28px 75px rgba(74,57,31,.17),0 5px 18px rgba(74,57,31,.07)!important;
+ transform:translateY(-3px);
+}
+#home #hv:after{
+ content:"";position:absolute;inset:0;border:1px solid rgba(168,137,85,.22);
+ border-radius:inherit;pointer-events:none;
+}
+#home #ht img{transition:transform .9s cubic-bezier(.22,1,.36,1),filter .6s ease}
+#home #hv:hover #ht img{transform:scale(1.035);filter:saturate(1.04)}
+#home #hv button[data-a="hprev"],#home #hv button[data-a="hnext"]{
+ width:44px;height:44px;border:1px solid rgba(217,198,160,.6);
+ background:rgba(255,255,255,.92);color:#5D4C32;
+ box-shadow:0 5px 18px rgba(41,37,31,.12);
+ transition:transform .25s ease,background .25s ease;
+}
+#home #hv button[data-a="hprev"]:hover,#home #hv button[data-a="hnext"]:hover{
+ transform:translateY(-50%) scale(1.08);background:#A88955;color:white;
+}
+#home #hd{box-shadow:0 3px 14px rgba(41,37,31,.12);backdrop-filter:blur(8px)}
+#home #hc{font-size:11px;letter-spacing:.18em;color:#88734F}
+@media(min-width:1024px){
+ #home{padding-top:clamp(5.5rem,8vw,8rem)!important;padding-bottom:clamp(5.5rem,8vw,8rem)!important}
+ #home .grid{column-gap:clamp(3rem,5vw,5.5rem)!important}
+ #home #hv{transform:translateY(-8px)}
+}
+@media(max-width:639px){
+ #home{padding-top:30px!important;padding-bottom:42px!important}
+ #home h1{font-size:clamp(2.8rem,12vw,3.8rem)!important;max-width:11ch}
+ #home h1:after{margin-top:16px;width:58px}
+ #home .grid>div:first-child>div:last-child>div{padding:8px 7px;min-height:48px}
+ #home #hv{border-radius:20px!important;transform:none}
+ #home #hv button[data-a="hprev"],#home #hv button[data-a="hnext"]{width:36px;height:36px}
+}
+@media(prefers-reduced-motion:reduce){
+ #home #ht img,#home a[href="#/s/skincare"],#home a[href="#/s/haircare"]{transition:none!important}
+}
+
 /* Product tiles: rounded outer white cards and rounded Add to Cart pills */
 #view article{
  border-radius:20px!important;
