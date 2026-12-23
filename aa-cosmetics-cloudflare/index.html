@@ -725,11 +725,13 @@ function updateSeo(kind,item){
  set('link[rel="canonical"]','href',canonical);
 }
 function route(){
- const pathParts=location.pathname.split('/').filter(Boolean);
  let r='',a='';
- if(pathParts[0]==='collections'){r='c';a=pathParts[1]||''}
- else if(pathParts[0]==='products'){r='p';const tail=pathParts.slice(1).join('/');a=tail.includes('--')?decodeURIComponent(tail.slice(tail.lastIndexOf('--')+2)):decodeURIComponent(tail)}
- else if(location.hash){[,r,a]=(location.hash||'#/').split('/')}
+ if(location.hash){[,r,a]=(location.hash||'#/').split('/')}
+ else{
+  const pathParts=location.pathname.split('/').filter(Boolean);
+  if(pathParts[0]==='collections'){r='c';a=pathParts[1]||''}
+  else if(pathParts[0]==='products'){r='p';const tail=pathParts.slice(1).join('/');a=tail.includes('--')?decodeURIComponent(tail.slice(tail.lastIndexOf('--')+2)):decodeURIComponent(tail)}
+ }
  const view=$('#view');clearInterval(H.t);
  const initialRoute=!route._started;route._started=true;
  if(r==='admin'){view.innerHTML=adminView();if(initialRoute)window.scrollTo(0,0);if(!adminOn)verifyAdminSession();return}
