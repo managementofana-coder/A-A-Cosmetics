@@ -9,7 +9,7 @@ function validImage(value) {
 }
 function validProduct(p) {
   if (!p || typeof p !== 'object' || !/^[A-Za-z0-9_-]{1,80}$/.test(p.id || '')) return false;
-  if (!clean(p.name,160) || !clean(p.brand,120) || !['skincare','haircare','bodycare','babycare'].includes(p.cat)) return false;
+  if (!clean(p.name,160) || !clean(p.brand,120) || !['skincare','haircare','bodycare','babycare','others'].includes(p.cat)) return false;
   if (!int(p.price) || !int(p.qty,0,100000) || !int(p.disc,0,100)) return false;
   if (!validImage(p.img) || (p.images !== undefined && (!Array.isArray(p.images) || p.images.length > 30 || !p.images.every(validImage)))) return false;
   if (!Array.isArray(p.vols) || !Array.isArray(p.flavs) || p.vols.length>30 || p.flavs.length>30) return false;
