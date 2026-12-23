@@ -272,6 +272,19 @@ input,textarea,select{border-radius:2px!important}
 }
 
 
+
+/* Let the mobile hero headline use the full available width */
+@media(max-width:639px){
+ #home .order-2 h1{
+  width:100%!important;
+  max-width:none!important;
+  padding-right:0!important;
+  text-wrap:pretty!important;
+  letter-spacing:-.04em!important;
+ }
+ #home .order-2.lg\:col-span-6>div:first-child{width:100%!important}
+}
+
 /* ===== MOBILE HERO: COMPACT, BALANCED, NO FLOATING OVERLAP ===== */
 @media(max-width:639px){
  #home{
