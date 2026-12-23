@@ -325,7 +325,7 @@ addEventListener('scroll',sdown,{passive:true});
 /* ===== ROUTER ===== */
 function setupInfoSwipe(){
  const groups=[['our-promise','.grid'],['reviews','.grid'],['delivery-payment','.grid']];
- groups.forEach(([id,selector])=>{const section=document.getElementById(id),track=section?.querySelector(selector);if(!track||track.dataset.swipeReady)return;track.dataset.swipeReady='1';track.classList.add('detail-swipe-track');const hint=document.createElement('p');hint.className='detail-swipe-hint';hint.textContent='Swipe left or right to see more';track.parentNode.insertBefore(hint,track);});
+ groups.forEach(([id,selector])=>{const section=document.getElementById(id),track=section?.querySelector(selector);if(!track||track.dataset.swipeReady)return;track.dataset.swipeReady='1';track.classList.add('detail-swipe-track');const hint=document.createElement('p');hint.className='detail-swipe-hint';hint.textContent='Swipe right to see more';track.parentNode.insertBefore(hint,track);});
 }
 function route(){
  const [,r,a]=(location.hash||'#/').split('/');const view=$('#view');clearInterval(H.t);
