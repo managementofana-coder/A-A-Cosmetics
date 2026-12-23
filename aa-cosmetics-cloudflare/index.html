@@ -91,7 +91,7 @@ bc3:'ALJJyrCy3J4XpphujpyXK8GgjkY0ZmfzX350-qAstFTRkrhzKYWZAw2aEiOonP8B0YyC8m_U4SZ
 bc4:'ALJJyrB6aYZVLnegi8bsY8m8exd0C5kAhrMxOvIvhYdDh20V3SbGD1bcqwvfYD9GHsTtWzGkqyBiU6zqbmI0HUNADVskMG79kaxXyGzPtlHDXyXfwPF8ycfefqqfyC4BDTYkNMxsgn8gdk5q6O6jorb1JQqWgeWQCKDRmjHCpZtE-ofijX05xweQ3LM63-5L5kbk3HZgyPOgDghSoiy29ZSLQz-9bnqcts5iTfrZlTT7CvYZch9ylEQ',
 hero:'ALJJyrC6Q3ssfXmGyFhQuJRP355e9b-b_RR_gktdMKqRY1k5mBMjvUf7Y7j5qKq-5kX0EREo3whfK6e0Zm3yv1eSytUvbrnN4FG4rnem2ymTQufbMtczBGsS6m3XQ44Cdp3-eDbO4kVb90wq2q8kln9eoLeaTOttJAe8liZkCoC1Ei6151HjfaZnuBVjTT8ep1ol81aA8dv88c3LspjoHgvzwzDioHlh4ShmEgUnPGjPZY9fGjt3-vk'};
 const im=k=>G+IM[k];
-const CATS=['skincare','haircare','bodycare','babycare'];
+const CATS=['skincare','haircare','bodycare','babycare','others'];
 const v=(...a)=>a.map(x=>Array.isArray(x)?{l:x[0],d:x[1]}:{l:x,d:0});
 /* Landing-page catalogue (Figma frame 3:197 / 3:1260) */
 const A=(id,cat,brand,name,desc,price,k,o)=>({id,cat,brand,name,desc,long:desc,price,disc:0,badge:'',stock:true,qty:20,img:im(k),vols:[],flavs:[],hl:[],page:'home',...o});
@@ -134,6 +134,7 @@ skincareEy:'Skincare Collection',skincareH:'Give Your Skin the Care It Deserves.
 haircareEy:'Haircare Collection',haircareH:'Love Your Hair. Care for Every Strand.',haircareD:'Beautiful hair begins with proper care. Find the right essentials to nourish, strengthen, and maintain healthy-looking hair.',
 bodycareEy:'Bodycare Collection',bodycareH:'A Little Care Goes a Long Way.',bodycareD:'Make every day feel like self-care with bodycare essentials that leave you feeling refreshed, nourished, and confident.',
 babycareEy:'Baby Care Collection',babycareH:'Gentle Care for Your Little Ones.',babycareD:'Discover gentle baby care essentials designed to keep your little ones clean, comfortable, and cared for.',
+othersEy:'More to Explore',othersH:'Discover More Beauty Essentials.',othersD:'Explore more carefully selected beauty and personal care essentials for your everyday needs.',
 ctaH:'Ready to Refresh Your Beauty Routine?',ctaD:'Explore our collection of authentic beauty products and find your new favourites today.',footSum:'Your trusted destination for 100% authentic skincare, haircare, and bodycare essentials delivered islandwide.',tag:'Authentic Beauty. Confident You.'},
 products:[...HOME,...CATP],
 orders:[]};
@@ -165,7 +166,7 @@ const stockPill=ok=>ok?`<span class="inline-flex items-center gap-1 px-2 py-0.5 
 const priceBlock=(p,x=0)=>p.disc>0?`<div class="flex flex-col"><div class="flex items-center gap-1.5 flex-wrap"><span class="font-mono text-label-sm text-light-on-surface-variant line-through">${money(price({...p,disc:0},x))}</span><span class="px-1.5 py-0.5 rounded bg-light-error-container text-light-on-error-container font-mono text-label-sm">-${p.disc}%</span></div><span class="font-mono text-mono-md text-light-primary">${money(price(p,x))}</span></div>`:`<span class="font-mono text-mono-md">${money(price(p,x))}</span>`;
 
 /* ===== CHROME (header / footer) ===== */
-const NAV=[['Home','#/'],['Skincare','#/s/skincare'],['Haircare','#/s/haircare'],['Bodycare','#/s/bodycare'],['Baby Care','#/s/babycare'],['Customer Reviews','#/s/reviews'],['Contact Us','#/s/contact']];
+const NAV=[['Home','#/'],['Skincare','#/s/skincare'],['Haircare','#/s/haircare'],['Bodycare','#/s/bodycare'],['Baby Care','#/s/babycare'],['Others','#/s/others'],['Customer Reviews','#/s/reviews'],['Contact Us','#/s/contact']];
 function chrome(){
  const [b1,...b2]=S.brand.split(' ');
  const logo=`<span class="text-[32px] leading-none font-semibold">${esc(b1)}</span><span class="text-[11px] tracking-[.2em] uppercase font-body">${esc(b2.join(' '))}</span>`;
@@ -216,7 +217,7 @@ function viewHome(){
   <div id="hd" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-light-surface-bright/90 border border-light-outline-variant/40"></div></div>
   <div class="flex items-center justify-between gap-gutter-sm"><button data-a="hprev" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-full border border-light-outline-variant bg-light-surface-bright text-label-sm hover:bg-light-secondary-container">${ICON('arrow_back','!text-[14px]')}<span>Previous</span></button><span id="hc" class="font-mono text-label-sm text-light-on-surface-variant"></span><button data-a="hnext" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-full border border-light-outline-variant bg-light-surface-bright text-label-sm hover:bg-light-secondary-container"><span>Swipe Next</span>${ICON('arrow_forward','!text-[14px]')}</button></div></div>
  </div></div></section>
- ${sec('skincare','bg-light-surface-container-low')}${sec('haircare','bg-light-surface-container')}${sec('bodycare','bg-light-surface')}${sec('babycare','bg-light-surface-container-low')}
+ ${sec('skincare','bg-light-surface-container-low')}${sec('haircare','bg-light-surface-container')}${sec('bodycare','bg-light-surface')}${sec('babycare','bg-light-surface-container-low')}${sec('others','bg-light-surface')}
  <section id="our-promise" class="py-section bg-light-surface-container-low"><div class="${wrap('flex flex-col gap-gutter-xl')}"><div class="text-center max-w-2xl mx-auto flex flex-col gap-gutter-sm">${eyebrow('Our Promise')}<h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-balance">Beauty Shopping You Can Feel Good About.</h2></div>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">${prom.map(x=>`<article class="bg-light-surface-bright rounded-md p-gutter-lg border border-light-outline-variant/60 flex flex-col gap-gutter-md h-full"><div class="w-12 h-12 rounded-full bg-light-secondary-container flex items-center justify-center text-light-primary">${ICON(x[0],'!text-[24px]')}</div><h3 class="font-headline text-title-lg">${x[1]}</h3><p class="text-body-md text-light-on-surface-variant">${x[2]}</p></article>`).join('')}</div></div></section>
  <section id="reviews" class="py-section"><div class="${wrap('flex flex-col gap-gutter-xl')}"><div class="text-center max-w-2xl mx-auto flex flex-col gap-gutter-sm">${eyebrow('Customer Stories')}<h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-balance">Real Customers. Real Experiences.</h2><p class="text-body-lg text-light-on-surface-variant">Nothing makes us happier than knowing our customers love what they receive.</p></div>
@@ -305,7 +306,7 @@ function hero(){
  const end=e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;Math.abs(dx)>40?go(H.i+(dx<0?1:-1)):go(H.i);auto()};vp.onpointerup=end;vp.onpointercancel=end;
 }
 function sdown(){const b=$('#sdown'),home=!!$('#home');b.hidden=!home;if(!home)return;
-const steps=[['skincare','Skincare'],['haircare','Haircare'],['bodycare','Bodycare'],['babycare','Baby Care'],['our-promise','Our Promise'],['reviews','Customer Stories'],['delivery-payment','Delivery & Payments'],['contact','Bottom of Page']];
+const steps=[['skincare','Skincare'],['haircare','Haircare'],['bodycare','Bodycare'],['babycare','Baby Care'],['others','Others'],['our-promise','Our Promise'],['reviews','Customer Stories'],['delivery-payment','Delivery & Payments'],['contact','Bottom of Page']];
  for(const s of steps){const el=document.getElementById(s[0]);if(el&&el.getBoundingClientRect().top>160){sdown.t=el;$('#sdl').textContent='Scroll Down · '+s[1];$('#sdi').textContent='keyboard_arrow_down';return}}
  sdown.t=null;$('#sdl').textContent='Back to Top';$('#sdi').textContent='keyboard_arrow_up'}
 addEventListener('scroll',sdown,{passive:true});
