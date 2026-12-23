@@ -538,7 +538,7 @@ const A_={
  addpayment(){W.payment.push({id:'pay-'+Date.now(),label:'New Payment Option',on:true});dirty=true;aRe()},rmpayment(d){W.payment.splice(+d.i,1);dirty=true;aRe()},
  ofil(d){ofilter=d.f;aRe()},async ost(d){const o=W.orders.find(x=>x.id===d.id);if(!o)return;try{const res=await fetch('/api/order-status',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:d.id,status:d.s})});if(!res.ok)throw new Error('Could not update this order.');o.status=d.s;aRe();toast('Order status updated securely.')}catch(_){toast('Order status could not be saved. Please try again.')}}
 };
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A_[t.dataset.a]){if(t.tagName==='A'&&t.dataset.a==='ajump')e.preventDefault();A_[t.dataset.a](t.dataset,t,e)}if(e.target.id==='cbk')A_.cclose()});
+document.addEventListener('click',e=>{const more=e.target.closest('[data-catdesc-toggle]');if(more){const d=document.getElementById('cat-description');if(d){const open=more.getAttribute('aria-expanded')!=='true';d.classList.toggle('hidden',!open);more.setAttribute('aria-expanded',String(open));more.textContent=open?'VIEW LESS':'VIEW MORE'}return}const t=e.target.closest('[data-a]');if(t&&A_[t.dataset.a]){if(t.tagName==='A'&&t.dataset.a==='ajump')e.preventDefault();A_[t.dataset.a](t.dataset,t,e)}if(e.target.id==='cbk')A_.cclose()});
 document.addEventListener('input',e=>{
  const t=e.target;if(t.id==='sq'){q=t.value;search();return}
  if(t.closest('#cf')){summary();return}
