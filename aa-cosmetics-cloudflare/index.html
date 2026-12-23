@@ -20,7 +20,7 @@ fontSize:{'display-lg':['52px',{lineHeight:'58px',letterSpacing:'-0.5px',fontWei
 <link href="https://fonts.googleapis.com/css2?family=Playfair:wght@500;600;700&family=Alata&family=Spline+Sans+Mono:wght@400;500&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;scroll-padding-top:5.5rem}
-html{scroll-behavior:smooth}
+html{scroll-behavior:auto}
 body{min-width:320px}
 #sbar{position:relative}
 #sres{position:absolute;left:0;right:0;z-index:45;box-shadow:0 18px 45px rgba(41,37,38,.12);border-radius:18px;overflow:auto}
@@ -321,10 +321,11 @@ addEventListener('scroll',sdown,{passive:true});
 /* ===== ROUTER ===== */
 function route(){
  const [,r,a]=(location.hash||'#/').split('/');const view=$('#view');clearInterval(H.t);
- if(r==='admin'){view.innerHTML=adminView();scrollTo(0,0);if(!adminOn)verifyAdminSession();return}
- if(r==='c'){view.innerHTML=viewCat(a);scrollTo(0,0)}
- else if(r==='p'){view.innerHTML=viewProduct(a);paintDetail();scrollTo(0,0);D.rel=0}
- else{view.innerHTML=viewHome();hero();if(r==='s'&&a){setTimeout(()=>document.getElementById(a)?.scrollIntoView({behavior:'smooth',block:'start'}),50)}else scrollTo(0,0)}
+ const initialRoute=!route._started;route._started=true;
+ if(r==='admin'){view.innerHTML=adminView();if(initialRoute)window.scrollTo(0,0);if(!adminOn)verifyAdminSession();return}
+ if(r==='c'){view.innerHTML=viewCat(a);if(initialRoute)window.scrollTo(0,0)}
+ else if(r==='p'){view.innerHTML=viewProduct(a);paintDetail();if(initialRoute)window.scrollTo(0,0);D.rel=0}
+ else{view.innerHTML=viewHome();hero();if(r==='s'&&a){setTimeout(()=>document.getElementById(a)?.scrollIntoView({behavior:'auto',block:'start'}),50)}else if(initialRoute)window.scrollTo(0,0)}
  sdown();
 }
 async function loadAdminOrders(){
@@ -555,7 +556,7 @@ addEventListener('storage',e=>{
 });
 
 /* ===== INIT ===== */
-async function initializeStorefront(){try{await refreshStoreFromServer()}catch(error){console.error(error);toast('Store catalogue unavailable. Please refresh in a moment.')}chrome();route();paintCart()}
+async function initializeStorefront(){try{await refreshStoreFromServer()}catch(error){console.error(error);toast('Store catalogue unavailable. Please refresh in a moment.')}chrome();route();window.addEventListener('pageshow',()=>{if(!location.hash||location.hash==='#/')window.scrollTo(0,0)});paintCart()}
 initializeStorefront();
 </script>
 </body>
