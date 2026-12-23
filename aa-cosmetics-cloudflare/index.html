@@ -29,11 +29,11 @@ body{min-width:320px}
 #nav a:hover{color:#894C5A}
 #hv{isolation:isolate}
 @media(max-width:639px){#sbar{padding-bottom:10px}#mnav{max-height:70vh;overflow-y:auto}#hv{border-radius:18px}#home{padding-top:12px;padding-bottom:30px}
-.detail-swipe-track{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:0 2px 16px;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.detail-swipe-track::-webkit-scrollbar{display:none}.detail-swipe-track>article{flex:0 0 86%;min-width:0;scroll-snap-align:start;border-radius:16px}
+.detail-swipe-track{display:grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:86%!important;gap:12px!important;width:100%;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:0 2px 16px;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.detail-swipe-track::-webkit-scrollbar{display:none}.detail-swipe-track>article{display:flex;min-width:0!important;width:auto!important;max-width:none!important;scroll-snap-align:start;border-radius:16px}
 .detail-swipe-hint{display:block;text-align:right;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#806c70;margin-top:-12px;margin-bottom:-4px}
 }
-@media(min-width:640px){.detail-swipe-track{display:grid;overflow:visible;scroll-snap-type:none}.detail-swipe-hint{display:none}}@media(min-width:1024px){#home h1{max-width:11ch}#home #hv{min-height:430px}}
+@media(min-width:640px){.detail-swipe-track{display:grid!important;grid-template-columns:inherit!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;overflow:visible!important;scroll-snap-type:none}.detail-swipe-hint{display:none}}@media(min-width:1024px){#home h1{max-width:11ch}#home #hv{min-height:430px}}
 button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #894C5A;outline-offset:3px}
 img{color:transparent}
