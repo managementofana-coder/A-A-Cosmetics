@@ -104,6 +104,26 @@ if (!row) {
   throw new Error('Store settings could not be initialized.');
 }
 
+  // Seed the initial catalogue once. Do not reseed an intentionally emptied or
+  // archived catalogue: any existing row means the owner has already initialized it.
+  const count = await DB.prepare('SELECT COUNT(*) AS total FROM catalog_products').first();
+  if (Number(count?.total || 0) === 0 && Array.isArray(DEFAULT.products) && DEFAULT.products.length) {
+    const seed = DEFAULT.products.map((p, i) => {
+      const product = { ...p };
+      delete product.baseQty;
+      delete product.__baseQty;
+      const qty = Number.isSafeInteger(p.qty) && p.qty >= 0 ? p.qty : 0;
+      const active = p.stock === false || qty === 0 ? 0 : 1;
+      return DB.prepare(`
+        INSERT INTO catalog_products
+          (id, sort_order, data_json, stock_qty, is_active, is_archived)
+        VALUES (?, ?, ?, ?, ?, 0)
+        ON CONFLICT(id) DO NOTHING
+      `).bind(p.id, i, JSON.stringify(product), active ? qty : 0, active);
+    });
+    await DB.batch(seed);
+  }
+
   const settings = JSON.parse(row.settings_json);
   const result = await DB.prepare('SELECT data_json, stock_qty, is_active FROM catalog_products WHERE is_archived = 0 ORDER BY sort_order ASC').all();
   const products = (result.results||[]).map(r => { const p=JSON.parse(r.data_json); p.qty=r.stock_qty; p.stock=!!r.is_active && r.stock_qty>0; return p; });
