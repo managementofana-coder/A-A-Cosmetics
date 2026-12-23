@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://a-a-cosmetics.pages.dev/sitemap.xml
