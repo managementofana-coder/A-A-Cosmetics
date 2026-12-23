@@ -22,6 +22,14 @@ fontSize:{'display-lg':['52px',{lineHeight:'58px',letterSpacing:'-0.5px',fontWei
 :root{color-scheme:light;scroll-padding-top:5.5rem}
 html{scroll-behavior:smooth}
 body{min-width:320px}
+#sbar{position:relative}
+#sres{position:absolute;left:0;right:0;z-index:45;box-shadow:0 18px 45px rgba(41,37,38,.12);border-radius:18px;overflow:auto}
+#sq::-webkit-search-cancel-button{cursor:pointer}
+#nav a{position:relative;padding:8px 0}
+#nav a:hover{color:#894C5A}
+#hv{isolation:isolate}
+@media(max-width:639px){#sbar{padding-bottom:10px}#mnav{max-height:70vh;overflow-y:auto}#hv{border-radius:18px}#home{padding-top:12px;padding-bottom:30px}}
+@media(min-width:1024px){#home h1{max-width:11ch}#home #hv{min-height:430px}}
 button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #894C5A;outline-offset:3px}
 img{color:transparent}
@@ -36,9 +44,9 @@ input,textarea,select{font-family:inherit}
 </style>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
-<header class="sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant/60">
+<header class="sticky top-0 z-40 bg-light-surface/95 backdrop-blur-xl border-b border-light-outline-variant/50 shadow-[0_4px_24px_rgba(41,37,38,0.045)]">
  <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl">
-  <div class="flex items-center justify-between h-16 md:h-20 gap-gutter-md">
+  <div class="flex items-center justify-between min-h-16 md:min-h-20 gap-gutter-md py-2">
    <a id="logo" href="#/" class="font-headline flex items-baseline gap-1 shrink-0"></a>
    <nav id="nav" aria-label="Primary navigation" class="hidden lg:flex items-center gap-gutter-lg text-label-lg"></nav>
    <div class="flex items-center gap-gutter-sm">
@@ -47,9 +55,8 @@ input,textarea,select{font-family:inherit}
     <button data-a="menu" aria-label="Menu" class="lg:hidden w-10 h-10 rounded-full hover:bg-light-secondary-container flex items-center justify-center"><span class="material-symbols-outlined">menu</span></button>
    </div>
   </div>
-  <div id="sbar" hidden class="pb-gutter-md border-t border-light-outline-variant/40 pt-gutter-sm">
-   <div class="relative flex items-center max-w-xl mx-auto"><span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant pointer-events-none">search</span>
-    <input id="sq" type="search" placeholder="Search skincare, haircare, bodycare, or brand..." class="w-full rounded-full pl-11 pr-4 py-2.5 bg-light-surface-bright border border-light-outline-variant text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary"></div>
+  <div id="sbar" class="pb-3 md:pb-4 pt-1 md:pt-2">
+   <div class="relative flex items-center max-w-3xl mx-auto rounded-full bg-light-surface-container-low border border-light-outline-variant/70 shadow-sm focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/10"><span class="material-symbols-outlined absolute left-4 md:left-5 text-light-primary pointer-events-none">search</span><input id="sq" type="search" aria-label="Search products and brands" placeholder="Search products, brands..." class="w-full min-w-0 rounded-full pl-12 md:pl-14 pr-4 py-3 md:py-3.5 bg-transparent border-0 text-body-md md:text-body-lg placeholder:text-light-on-surface-variant/80 focus:ring-0"><span class="hidden sm:inline-flex items-center mr-2 px-3 py-1.5 rounded-full bg-light-surface-bright text-label-sm text-light-on-surface-variant border border-light-outline-variant/60">Search</span></div><div class="max-w-3xl mx-auto flex items-center gap-2 overflow-x-auto pt-2.5 pb-1 [scrollbar-width:none]"><span class="text-[10px] uppercase tracking-widest text-light-on-surface-variant shrink-0">Explore</span>${CATS.map(c=>`<a href="#/c/${c}" class="shrink-0 px-3 py-1 rounded-full border border-light-outline-variant/60 bg-light-surface-bright text-label-sm capitalize hover:bg-light-secondary-container hover:border-light-primary/40">${c==='babycare'?'Babycare':c[0].toUpperCase()+c.slice(1)}</a>`).join('')}</div>
    <p id="sst" class="text-center text-label-sm text-light-on-surface-variant mt-gutter-xs" hidden></p>
    <div id="sres" hidden class="max-w-xl mx-auto mt-gutter-sm bg-light-surface-bright rounded-md border border-light-outline-variant/70 divide-y divide-light-outline-variant/40 max-h-80 overflow-y-auto shadow-md"></div>
   </div>
@@ -207,11 +214,11 @@ function viewHome(){
  const prom=[['verified_user','100% Authentic Products','Shop with confidence knowing that we focus on genuine, original beauty products.'],['auto_awesome','Quality You Can Trust','Carefully selected beauty essentials from brands you know and love.'],['local_shipping','Islandwide Delivery','Get your favourite beauty products delivered conveniently to your doorstep.'],['chat','Easy Ordering','Choose your favourites, add them to your cart, and place your order through WhatsApp.']];
  const li=(i,t)=>`<li class="flex items-center gap-gutter-sm text-body-md">${ICON(i,'text-light-primary')}<span>${t}</span></li>`;
  const std=S.delivery[0]||{fee:450};
- return `<section id="home" class="py-gutter-xl md:py-section"><div class="${wrap()}"><div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
- <div class="order-2 lg:col-span-6 lg:order-2 flex flex-col gap-gutter-lg"><div class="flex flex-col gap-gutter-md">${eyebrow(T.heroEyebrow)}<h1 class="font-headline text-display-lg-mobile md:text-display-lg text-balance">${esc(T.heroHeadline)}</h1><p class="hidden sm:block text-body-lg text-light-on-surface-variant max-w-prose">${esc(T.heroDesc)}</p><details class="sm:hidden max-w-prose text-light-on-surface-variant"><summary class="cursor-pointer list-none text-label-lg font-semibold text-light-primary">More <span class="inline-block ml-1">⌄</span></summary><p class="pt-2 text-body-md leading-relaxed">${esc(T.heroDesc)}</p></details></div>
+ return `<section id="home" class="py-5 md:py-12 lg:py-16 bg-[linear-gradient(180deg,#FAF8F5_0%,#F7F1ED_100%)]"><div class="${wrap()}"><div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+ <div class="order-2 lg:col-span-6 lg:order-1 flex flex-col gap-gutter-lg md:gap-gutter-xl"><div class="flex flex-col gap-gutter-md">${eyebrow(T.heroEyebrow)}<h1 class="font-headline text-display-lg-mobile md:text-display-lg text-balance">${esc(T.heroHeadline)}</h1><p class="hidden sm:block text-body-lg text-light-on-surface-variant max-w-prose">${esc(T.heroDesc)}</p><details class="sm:hidden max-w-prose text-light-on-surface-variant"><summary class="cursor-pointer list-none text-label-lg font-semibold text-light-primary">More <span class="inline-block ml-1">⌄</span></summary><p class="pt-2 text-body-md leading-relaxed">${esc(T.heroDesc)}</p></details></div>
   <div class="flex flex-row flex-nowrap items-stretch gap-2 w-full sm:w-auto"><a href="#/s/skincare" class="${PRI}flex-1 min-w-0 justify-center text-center whitespace-nowrap px-3 sm:px-gutter-xl py-3.5 text-[11px] sm:text-label-lg uppercase tracking-wider">${esc(T.cta1)}</a><a href="#/s/haircare" class="${SEC}flex-1 min-w-0 justify-center text-center whitespace-nowrap px-2 sm:px-gutter-lg py-3.5 text-[10px] sm:text-label-lg uppercase tracking-wider">${esc(T.cta2)}</a></div>
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-outline-variant/60">${[['verified',T.tr1],['workspace_premium',T.tr2],['local_shipping',T.tr3]].map(x=>`<div class="flex items-center gap-gutter-sm">${ICON(x[0],'text-light-primary !text-[20px]')}<span class="text-body-md">${esc(x[1])}</span></div>`).join('')}</div></div>
- <div class="order-1 lg:col-span-6 lg:order-1 flex flex-col gap-gutter-sm"><div id="hv" class="relative rounded-xl overflow-hidden bg-light-surface-container border border-light-outline-variant/50 shadow-sm aspect-[4/3] select-none touch-pan-y cursor-grab"><div id="ht" class="flex h-full transition-transform duration-500 ease-out"></div>
+ <div class="order-1 lg:col-span-6 lg:order-2 flex flex-col gap-gutter-sm"><div id="hv" class="relative rounded-2xl overflow-hidden bg-light-surface-container-low border border-light-outline-variant/40 shadow-[0_18px_55px_rgba(41,37,38,0.10)] aspect-[5/4] md:aspect-[4/3] select-none touch-pan-y cursor-grab"><div id="ht" class="flex h-full transition-transform duration-500 ease-out"></div>
   <button data-a="hprev" aria-label="Previous hero image" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-light-surface-bright/95 border border-light-outline-variant shadow-md hover:bg-light-primary hover:text-light-on-primary flex items-center justify-center">${ICON('chevron_left')}</button>
   <button data-a="hnext" aria-label="Next hero image" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-light-surface-bright/95 border border-light-outline-variant shadow-md hover:bg-light-primary hover:text-light-on-primary flex items-center justify-center">${ICON('chevron_right')}</button>
   <div id="hd" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-light-surface-bright/90 border border-light-outline-variant/40"></div></div>
@@ -490,7 +497,7 @@ function applyAll(){chrome();paintCart()}
 
 /* ===== ACTIONS (event delegation) ===== */
 const A_={
- search(){const b=$('#sbar');b.hidden=!b.hidden;if(!b.hidden)$('#sq').focus()},sclose(){$('#sbar').hidden=true},
+ search(){$('#sq').focus();$('#sq').scrollIntoView({behavior:"smooth",block:"nearest"})},sclose(){$('#sq').value="";q="";search()},
  menu(){$('#mnav').hidden=!$('#mnav').hidden},
  cart(){$('#cbk').hidden=false;paintCart()},cclose(){$('#cbk').hidden=true},cgo(){checkout=true;paintCart();$('#cbody').scrollTop=0},cback(){checkout=false;paintCart()},
  add(d){const p=byId(d.id);p&&addCart(p)},
@@ -527,7 +534,7 @@ document.addEventListener('input',e=>{
  if(t.dataset.k&&W){let val=t.type==='checkbox'?t.checked:t.dataset.n?(+t.value||0):t.value;setPath(W,t.dataset.k,val);if(t.dataset.k.endsWith('.stock')&&!val)setPath(W,t.dataset.k.replace('stock','qty'),0);dirty=true}});
 async function uploadProductImages(input){const path=input.dataset.uploadPath,files=[...input.files];if(!path||!files.length)return;input.disabled=true;toast('Uploading image(s)...');try{for(const file of files){const form=new FormData();form.append('file',file);const res=await fetch('/api/image-upload',{method:'POST',credentials:'same-origin',body:form});const data=await res.json().catch(()=>({}));if(!res.ok||!data.url)throw new Error(data.error||'An image could not be uploaded.');if(path==='hero'){W.hero=Array.isArray(W.hero)?W.hero:[];W.hero.push(data.url);}else if(path.endsWith('.images')){const parts=path.split('.'),pi=+parts[1],p=W.products[pi];p.images=Array.isArray(p.images)?p.images:[];p.images.push(data.url);if(p.images.length===1)p.img=data.url;}else setPath(W,path,data.url);dirty=true;}aRe();toast(files.length>1?'All images uploaded successfully.':'Image uploaded successfully.');}catch(err){aRe();toast(err.message||'Image upload failed.');}finally{input.disabled=false;}}
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('input[type="file"][data-upload-path]')){uploadProductImages(t);return}if(t.name==='dm'||t.name==='pm')summary();if(t.id==='psel'){ai=+t.value;aRe()}else if(t.dataset.k&&t.tagName==='SELECT'&&W){setPath(W,t.dataset.k,t.value);dirty=true}if(t.dataset.k&&W&&/\.(img|name|stock|qty|on)$/.test(t.dataset.k)&&t.closest('#view'))aRe()});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sq'&&q.trim().toLowerCase()==='admin panel'){location.hash='#/admin';$('#sbar').hidden=true}if(e.key==='Enter'&&e.target.id==='apw')A_.unlock()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sq'&&q.trim().toLowerCase()==='admin panel'){location.hash='#/admin';$('#sq').blur()}if(e.key==='Enter'&&e.target.id==='apw')A_.unlock()});
 /* gallery swipe */
 (function(){let sx=null,dx=0;const vp=()=>document.getElementById('gv');
  document.addEventListener('pointerdown',e=>{const v=vp();if(!v||!v.contains(e.target)||e.target.closest('button'))return;sx=e.clientX;dx=0;$('#gt').style.transition='none'});
@@ -540,7 +547,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sq'&&
 let lastOrderSignature='';
 const imageFallback='data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><rect width="600" height="600" fill="#F5E7E9"/><g fill="none" stroke="#894C5A" stroke-width="8" opacity=".7"><circle cx="300" cy="255" r="90"/><path d="M150 470c28-95 272-95 300 0"/></g><text x="300" y="555" text-anchor="middle" font-family="Georgia,serif" font-size="28" fill="#501D2B">A&amp;A COSMETICS</text></svg>');
 document.addEventListener('error',e=>{const img=e.target;if(img instanceof HTMLImageElement&&!img.dataset.fallbackApplied){img.dataset.fallbackApplied='1';img.src=imageFallback;img.alt=img.alt||'A&A Cosmetics product image'}},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#cbk').hidden)A_.cclose();if(!$('#sbar').hidden)A_.sclose();if(!$('#mnav').hidden)$('#mnav').hidden=true}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#cbk').hidden)A_.cclose();if(document.activeElement?.id==='sq')A_.sclose();if(!$('#mnav').hidden)$('#mnav').hidden=true}});
 document.addEventListener('click',e=>{if(e.target.closest('#mnav a'))$('#mnav').hidden=true});
 addEventListener('storage',e=>{
  if(e.key===CK){try{cart=JSON.parse(e.newValue)||[]}catch(_){cart=[]}paintCart()}
