@@ -29,11 +29,11 @@ body{min-width:320px}
 #nav a:hover{color:#894C5A}
 #hv{isolation:isolate}
 @media(max-width:639px){#sbar{padding-bottom:10px}#mnav{max-height:70vh;overflow-y:auto}#hv{border-radius:18px}#home{padding-top:12px;padding-bottom:30px}
-.info-swipe-track{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:0 16px 18px;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.info-swipe-track::-webkit-scrollbar{display:none}.info-swipe-track>section{flex:0 0 88%;min-width:0;scroll-snap-align:start;border-radius:18px;overflow:hidden;padding-top:32px;padding-bottom:32px}
-.info-swipe-hint{display:block;text-align:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#806c70;padding:20px 12px 12px}
+.detail-swipe-track{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:0 2px 16px;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.detail-swipe-track::-webkit-scrollbar{display:none}.detail-swipe-track>article{flex:0 0 86%;min-width:0;scroll-snap-align:start;border-radius:16px}
+.detail-swipe-hint{display:block;text-align:right;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#806c70;margin-top:-12px;margin-bottom:-4px}
 }
-@media(min-width:640px){.info-swipe-track{display:flex;flex-direction:column}.info-swipe-track>section{width:100%}.info-swipe-hint{display:none}}@media(min-width:1024px){#home h1{max-width:11ch}#home #hv{min-height:430px}}
+@media(min-width:640px){.detail-swipe-track{display:grid;overflow:visible;scroll-snap-type:none}.detail-swipe-hint{display:none}}@media(min-width:1024px){#home h1{max-width:11ch}#home #hv{min-height:430px}}
 button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #894C5A;outline-offset:3px}
 img{color:transparent}
@@ -324,10 +324,8 @@ addEventListener('scroll',sdown,{passive:true});
 
 /* ===== ROUTER ===== */
 function setupInfoSwipe(){
- const ids=['our-promise','reviews','delivery-payment'];const sections=ids.map(id=>document.getElementById(id)).filter(Boolean);if(sections.length!==3)return;
- const track=document.createElement('div');track.id='info-swipe-track';track.className='info-swipe-track';
- const hint=document.createElement('p');hint.className='info-swipe-hint';hint.textContent='Swipe to explore  ·  Our Promise  ·  Customer Stories  ·  Delivery & Payments';
- sections[0].parentNode.insertBefore(hint,sections[0]);sections[0].parentNode.insertBefore(track,sections[0]);sections.forEach(section=>track.appendChild(section));
+ const groups=[['our-promise','.grid'],['reviews','.grid'],['delivery-payment','.grid']];
+ groups.forEach(([id,selector])=>{const section=document.getElementById(id),track=section?.querySelector(selector);if(!track||track.dataset.swipeReady)return;track.dataset.swipeReady='1';track.classList.add('detail-swipe-track');const hint=document.createElement('p');hint.className='detail-swipe-hint';hint.textContent='Swipe left or right to see more';track.parentNode.insertBefore(hint,track);});
 }
 function route(){
  const [,r,a]=(location.hash||'#/').split('/');const view=$('#view');clearInterval(H.t);
