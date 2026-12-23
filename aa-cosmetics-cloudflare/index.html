@@ -114,6 +114,35 @@ input,textarea,select{border-radius:2px!important}
  #home #hv{border:0!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(69,54,34,.09)!important}
 }
 
+
+/* ===== CONSISTENT SOFT-CURVE UI FINISH ===== */
+:where(button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.btn){
+ border-radius:9999px!important;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),textarea,select){
+ border-radius:12px!important;
+}
+:where(#view article,.product-card,.category-card,.modal,.dialog,[role="dialog"],#cbk aside,#mnav,.admin-card,.admin-panel){
+ border-radius:16px!important;
+ overflow:hidden;
+}
+:where(#view article img,.product-card img,.category-card img){
+ border-radius:12px!important;
+}
+:where(#home #hv,#gv,#rg){
+ border-radius:20px!important;
+ overflow:hidden!important;
+}
+:where(button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"]):focus-visible,
+:where(a):focus-visible{
+ outline:2px solid #A88955!important;
+ outline-offset:3px;
+}
+@media(max-width:639px){
+ :where(#view article,.product-card,.category-card,.modal,.dialog,[role="dialog"],#cbk aside,#mnav){
+  border-radius:14px!important;
+ }
+}
 </style>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
