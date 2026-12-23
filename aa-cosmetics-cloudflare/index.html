@@ -116,6 +116,32 @@ input,textarea,select{border-radius:2px!important}
 
 
 /* ===== CONSISTENT SOFT-CURVE UI FINISH ===== */
+
+/* Product tiles: rounded outer white cards and rounded Add to Cart pills */
+#view article{
+ border-radius:20px!important;
+ overflow:hidden!important;
+}
+#view article>a.relative,
+#view article>div>a.relative,
+#view article a.relative{
+ border-radius:15px!important;
+ overflow:hidden!important;
+}
+#view article footer button[data-a="add"],
+#view article button[data-a="add"]{
+ border-radius:9999px!important;
+}
+#view article footer button[data-a="add"]{
+ padding-left:clamp(10px,1.1vw,18px)!important;
+ padding-right:clamp(10px,1.1vw,18px)!important;
+}
+@media(max-width:639px){
+ #view article{border-radius:17px!important}
+ #view article a.relative{border-radius:13px!important}
+ #view article footer button[data-a="add"]{border-radius:9999px!important}
+}
+
 :where(button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.btn){
  border-radius:9999px!important;
 }
