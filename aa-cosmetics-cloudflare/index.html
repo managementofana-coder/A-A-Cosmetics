@@ -424,6 +424,15 @@ input,textarea,select{border-radius:2px!important}
  }
 }
 </style>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-TV72XZ83L9"></script>
+<script>
+window.dataLayer=window.dataLayer||[];
+function gtag(){dataLayer.push(arguments)}
+gtag('js',new Date());
+gtag('config','G-TV72XZ83L9',{send_page_view:false});
+function aaTrack(name,params){if(typeof gtag==='function')gtag('event',name,params||{})}
+function aaGaItems(items){return (items||[]).map(i=>({item_id:String(i.id??i.productId??''),item_name:String(i.name||'Product'),item_brand:String(i.brand||''),item_variant:String(i.variant||[i.volumeLabel,i.flavourLabel].filter(Boolean).join(' / ')),price:Number(i.price)||0,quantity:Math.max(1,Number(i.qty)||1)}))}
+</script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
 <header class="sticky top-0 z-40 bg-light-surface/95 backdrop-blur-xl border-b border-light-outline-variant/50 shadow-[0_4px_24px_rgba(41,37,38,0.045)]">
@@ -800,6 +809,8 @@ function route(){
  else if(r==='p'){const p=byId(a);view.innerHTML=viewProduct(a);if(p)updateSeo('product',p);paintDetail();window.scrollTo(0,0);D.rel=0}
  else{view.innerHTML=viewHome();updateSeo('home');hero();setupInfoSwipe();if(r==='s'&&a){setTimeout(()=>document.getElementById(a)?.scrollIntoView({behavior:'auto',block:'start'}),50)}else if(initialRoute)window.scrollTo(0,0)}
  sdown();
+ aaTrack('page_view',{page_location:location.href,page_title:document.title});
+ if(r==='p'){const viewed=byId(a);if(viewed)aaTrack('view_item',{currency:'LKR',value:Number(viewed.price)||0,items:aaGaItems([{...viewed,qty:1}])})}
 }
 async function loadAdminOrders(){
  const res=await fetch('/api/orders',{method:'GET',credentials:'same-origin',cache:'no-store'});
@@ -834,7 +845,7 @@ function addCart(p,vi=0,fi=0,qty=1){
  const existing=cart.find(c=>c.k===k),requested=(existing?.qty||0)+Math.max(1,Number(qty)||1),limit=Math.max(0,Number(p.qty)||0);
  if(requested>limit){toast(`Only ${limit} unit(s) available for this product.`);return}
  if(existing){existing.qty=requested;existing.price=pr}else cart.push({k,id:p.id,name:p.name,brand:p.brand,price:pr,img:p.img,variant,volumeLabel:vo?.l||'',flavourLabel:fo?.l||'',qty:requested});
- saveCart();paintCart();toast('Added to your cart!');
+ saveCart();paintCart();aaTrack('add_to_cart',{currency:'LKR',value:pr*Math.max(1,Number(qty)||1),items:aaGaItems([{...p,price:pr,variant,qty:Math.max(1,Number(qty)||1)}])});toast('Added to your cart!');
 }
 const sub=()=>cart.reduce((s,i)=>s+i.price*i.qty,0);
 const selDel=()=>{const c=document.querySelector('input[name=dm]:checked');const l=S.delivery.filter(d=>d.on);return l.find(d=>d.id===c?.value)||l[0]||{label:'—',fee:0}};
@@ -905,6 +916,7 @@ async function sendWA(){
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||'Your order could not be saved securely. Please try again.');
   const savedOrder=result.order,ref=savedOrder?.id;if(!ref)throw new Error('The order service returned an invalid confirmation.');
+  aaTrack('purchase',{transaction_id:String(ref),currency:'LKR',value:Number(savedOrder.total)||0,shipping:Number(savedOrder.deliveryFee)||0,items:aaGaItems(savedOrder.items||[])});
   const dt=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
   const lines=(savedOrder.items||[]).map((i,n)=>`${n+1}. ${i.name}${i.variant?' ('+i.variant+')':''} — ${i.brand||''}\n   Qty: ${i.qty} x ${money(i.price)} = ${money(i.price*i.qty)}`).join('\n');
   const msg=`*${S.brand} — E-BILL*\nRef: #${ref} | Date: ${dt}\n--------------------------------\n*CUSTOMER DETAILS*\nName: ${name}\nPhone: ${phone}\nDelivery Address: ${addr}, ${city}\nPayment Method: ${pm}\nDelivery Method: ${savedOrder.delivery}\nNotes: ${notes}\n--------------------------------\n*ORDERED ITEMS*\n${lines}\n--------------------------------\nSubtotal: ${money(savedOrder.subtotal)}\n${savedOrder.discount>0?`Promo discount: -${money(savedOrder.discount)}\n`:''}Delivery Fee: ${money(savedOrder.deliveryFee)}\n*TOTAL E-BILL: ${money(savedOrder.total)}*\n--------------------------------\nPlease confirm my order. Thank you!`;
@@ -973,7 +985,7 @@ function applyAll(){chrome();paintCart()}
 const A_={
  search(){const b=$('#sbar');b.hidden=!b.hidden;if(!b.hidden){$('#sq').focus();$('#sq').scrollIntoView({behavior:"smooth",block:"nearest"})}},sclose(){$('#sbar').hidden=true},
  menu(){$('#mnav').hidden=!$('#mnav').hidden},
- cart(){$('#cbk').hidden=false;paintCart()},cclose(){$('#cbk').hidden=true},cgo(){checkout=true;paintCart();$('#cbody').scrollTop=0},cback(){checkout=false;paintCart()},
+ cart(){$('#cbk').hidden=false;paintCart()},cclose(){$('#cbk').hidden=true},cgo(){checkout=true;paintCart();$('#cbody').scrollTop=0;aaTrack('begin_checkout',{currency:'LKR',value:sub()+selDel().fee-promoAmt(sub()),items:aaGaItems(cart)})},cback(){checkout=false;paintCart()},
  add(d){const p=byId(d.id);p&&addCart(p)},
  cq(d){const i=cart.find(c=>c.k===d.k);if(!i)return;const p=byId(i.id),next=i.qty+(+d.d);if(next<=0)cart=cart.filter(c=>c!==i);else if(+d.d>0&&p&&next>Number(p.qty||0))return toast(`Only ${p.qty} unit(s) available.`);else i.qty=next;saveCart();paintCart()},
  crm(d){cart=cart.filter(c=>c.k!==d.k);saveCart();paintCart()},
