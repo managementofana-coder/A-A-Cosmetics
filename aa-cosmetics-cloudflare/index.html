@@ -716,7 +716,7 @@ function updateRouteStructuredData(kind,item){
  const productData=p=>({
   '@type':'Product',
   name:p.name,
-  description:p.desc||p.long||'',
+  description:String(p.long||p.desc||('Shop '+p.name+' at A&A Cosmetics Sri Lanka with convenient islandwide delivery.')).replace(/\\s+/g,' ').trim(),
   image:[p.img,...(Array.isArray(p.images)?p.images:[])].filter(Boolean),
   sku:String(p.id),
   brand:p.brand?{'@type':'Brand',name:p.brand}:undefined,
@@ -756,7 +756,7 @@ function updateSeo(kind,item){
  let description='Shop authentic skincare, haircare, bodycare and babycare products in Sri Lanka at A&A Cosmetics.';
  let canonical=base+'/';
  if(kind==='collection'&&item){title=(S.t[item+'H']||item+' Collection')+' | A&A Cosmetics Sri Lanka';description=S.t[item+'D']||description;canonical=base+collectionUrl(item)}
- if(kind==='product'&&item){title=item.name+' | '+(item.brand||'Beauty Essentials')+' | A&A Cosmetics';description=item.desc||description;canonical=base+productUrl(item)}
+ if(kind==='product'&&item){title=item.name+' | '+(item.brand||'Beauty Essentials')+' | A&A Cosmetics';const raw=String(item.long||item.desc||'').replace(/\\s+/g,' ').trim();const fallback='Shop '+item.name+(item.brand?' by '+item.brand:'')+' at A&A Cosmetics Sri Lanka. Convenient islandwide delivery.';const full=raw.length<70?(raw?raw.replace(/[.!?…]+$/,'')+'. ':'')+fallback:raw;description=full.length>160?full.slice(0,157).replace(/\\s+\\S*$/,'')+'…':full;canonical=base+productUrl(item)}
  document.title=title;
  const set=(selector,attr,value)=>{const el=document.querySelector(selector);if(el)el.setAttribute(attr,value)};
  set('meta[name="description"]','content',description);
