@@ -9,7 +9,7 @@
  window.dataLayer=window.dataLayer||[];
  function gtag(){dataLayer.push(arguments)}
  gtag('js',new Date());
- gtag('config','G-TV72XZ83L9');
+ gtag('config','G-TV72XZ83L9',{send_page_view:false});
  function trackStoreEvent(name,params){if(typeof gtag==='function')gtag('event',name,params||{})}
  const gaItems=items=>(items||[]).map(i=>({item_id:String(i.id??i.productId??''),item_name:String(i.name||'Product'),item_brand:String(i.brand||''),item_variant:String(i.variant||[i.volumeLabel,i.flavourLabel].filter(Boolean).join(' / ')),price:Number(i.price)||0,quantity:Math.max(1,Number(i.qty)||1)}));
 </script>
@@ -305,6 +305,7 @@ function route(){
  else if(r==='p'){view.innerHTML=viewProduct(a);paintDetail();scrollTo(0,0);D.rel=0;trackStoreEvent('view_item',{currency:'LKR',value:price(D.p),items:gaItems([{id:D.p.id,name:D.p.name,brand:D.p.brand,price:price(D.p),qty:1}])})}
  else{view.innerHTML=viewHome();hero();if(r==='s'&&a){setTimeout(()=>document.getElementById(a)?.scrollIntoView({behavior:'smooth',block:'start'}),50)}else scrollTo(0,0)}
  sdown();
+ trackStoreEvent('page_view',{page_location:location.href,page_title:document.title});
 }
 async function loadAdminOrders(){
  const res=await fetch('/api/orders',{method:'GET',credentials:'same-origin',cache:'no-store'});
