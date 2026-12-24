@@ -541,6 +541,7 @@ const REVIEWS=[['SUREN PERERA','surenperera1982@gmail.com','"Absolutely loved my
 
 /* ===== STATE ===== */
 const cl=o=>JSON.parse(JSON.stringify(o));
+let storefrontReady=false;
 let S=cl(DEF);try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S={...S,...x,t:{...S.t,...(x.t||{})},promo:{...S.promo,...(x.promo||{})}}}catch(e){}
 const LEGACY_ORDERS=Array.isArray(S.orders)?cl(S.orders):[]; delete S.passcode; S.orders=[];
 let cart=[];try{cart=JSON.parse(localStorage.getItem(CK))||[]}catch(e){}
@@ -795,6 +796,7 @@ function updateSeo(kind,item){
  updateRouteStructuredData(kind,item);
 }
 function route(){
+ if(!storefrontReady&&location.hash!=='#/admin')return;
  let r='',a='';
  if(location.hash){[,r,a]=(location.hash||'#/').split('/')}
  else{
@@ -911,22 +913,31 @@ async function sendWA(){
  try{win.opener=null}catch(_){}
  const payload={name,phone,address:addr+', '+city,payment:pm,delivery:d.label,notes,subtotal:s,discount:pa,deliveryFee:d.fee,total:tot,
    deliveryId:d.id,promoCode:promo?.code||'',items:cart.map(i=>{const p=byId(i.id)||{};const vol=i.volumeLabel||(p.vols||[]).find(x=>i.variant&&i.variant.includes(x.l))?.l||'';const flav=i.flavourLabel||(p.flavs||[]).find(x=>i.variant&&i.variant.includes(x.l))?.l||'';return {productId:i.id,volumeLabel:vol,flavourLabel:flav,qty:i.qty}})};
+ let orderSaved=false,savedOrderRef='';
  try{
   const response=await fetch('/api/orders',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||'Your order could not be saved securely. Please try again.');
   const savedOrder=result.order,ref=savedOrder?.id;if(!ref)throw new Error('The order service returned an invalid confirmation.');
+  orderSaved=true;savedOrderRef=String(ref);lastOrderSignature=signature;
   aaTrack('purchase',{transaction_id:String(ref),currency:'LKR',value:Number(savedOrder.total)||0,shipping:Number(savedOrder.deliveryFee)||0,items:aaGaItems(savedOrder.items||[])});
   const dt=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
   const lines=(savedOrder.items||[]).map((i,n)=>`${n+1}. ${i.name}${i.variant?' ('+i.variant+')':''} — ${i.brand||''}\n   Qty: ${i.qty} x ${money(i.price)} = ${money(i.price*i.qty)}`).join('\n');
   const msg=`*${S.brand} — E-BILL*\nRef: #${ref} | Date: ${dt}\n--------------------------------\n*CUSTOMER DETAILS*\nName: ${name}\nPhone: ${phone}\nDelivery Address: ${addr}, ${city}\nPayment Method: ${pm}\nDelivery Method: ${savedOrder.delivery}\nNotes: ${notes}\n--------------------------------\n*ORDERED ITEMS*\n${lines}\n--------------------------------\nSubtotal: ${money(savedOrder.subtotal)}\n${savedOrder.discount>0?`Promo discount: -${money(savedOrder.discount)}\n`:''}Delivery Fee: ${money(savedOrder.deliveryFee)}\n*TOTAL E-BILL: ${money(savedOrder.total)}*\n--------------------------------\nPlease confirm my order. Thank you!`;
   win.location.href=`https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
-  lastOrderSignature=signature;
   const saved={id:ref,date:new Date().toLocaleString('en-GB'),name,phone,address:addr+', '+city,pay:pm,status:'pending',total:savedOrder.total,items:savedOrder.items||[]};
   if(adminOn&&W)W.orders.unshift(saved);
-  await refreshStoreFromServer();chrome();
-  g('cwa').hidden=false;
- }catch(error){try{win.close()}catch(_){}err(error.message||'Your order could not be saved. Please try again.');}
+  try{await refreshStoreFromServer()}catch(refreshError){console.error('Order saved, but catalogue refresh failed:',refreshError)}
+  chrome();g('cwa').hidden=false;
+ }catch(error){
+  if(orderSaved){
+   console.error('Order was saved; a later confirmation step failed:',error);
+   try{if(win&&win.location.href==='about:blank')win.close()}catch(_){}
+   chrome();g('cwa').textContent=`Your order #${savedOrderRef} has been saved. Please do not submit it again. If WhatsApp did not open, contact our team and provide this reference.`;g('cwa').hidden=false;
+   return;
+  }
+  try{win.close()}catch(_){}err(error.message||'Your order could not be saved. Please try again.');
+ }
 }
 
 /* ===== SEARCH ===== */
@@ -1045,7 +1056,16 @@ addEventListener('storage',e=>{
 document.addEventListener('scroll',e=>{const track=e.target;if(!(track instanceof HTMLElement)||!track.matches('[data-home-track]'))return;const c=track.dataset.homeTrack,button=document.querySelector('[data-home-explore="'+c+'"]');if(!button)return;const visible=track.scrollLeft>18;button.classList.toggle('is-visible',visible);button.setAttribute('aria-hidden',String(!visible));},true);
 
 /* ===== INIT ===== */
-async function initializeStorefront(){try{await refreshStoreFromServer()}catch(error){console.error(error);toast('Store catalogue unavailable. Please refresh in a moment.')}chrome();route();window.addEventListener('pageshow',()=>{if(!location.hash||location.hash==='#/')window.scrollTo(0,0)});paintCart()}
+async function initializeStorefront(){
+ try{await refreshStoreFromServer();storefrontReady=true}
+ catch(error){
+  console.error('Secure catalogue unavailable:',error);
+  const view=$('#view');
+  if(view)view.innerHTML=`<section class="max-w-2xl mx-auto px-gutter py-20 text-center"><p class="text-label-sm uppercase tracking-widest text-light-primary">A&amp;A COSMETICS</p><h1 class="font-display text-3xl mt-4">Our store is temporarily unavailable</h1><p class="text-body-md mt-4">We cannot safely load the live product catalogue right now. Please try again shortly.</p><button type="button" onclick="location.reload()" class="${PRI} px-8 py-3 mt-8">TRY AGAIN</button></section>`;
+  chrome();paintCart();return;
+ }
+ chrome();route();window.addEventListener('pageshow',()=>{if(!location.hash||location.hash==='#/')window.scrollTo(0,0)});paintCart()
+}
 initializeStorefront();
 </script>
 </body>
