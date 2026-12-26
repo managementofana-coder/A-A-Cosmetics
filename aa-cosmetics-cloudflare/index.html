@@ -944,7 +944,7 @@ async function sendWA(){
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||'Your order could not be saved securely. Please try again.');
   const savedOrder=result.order,ref=savedOrder?.id;if(!ref)throw new Error('The order service returned an invalid confirmation.');
-  orderSaved=true;savedOrderRef=String(ref);lastOrderSignature=signature;orderSubmitting=false;cart=[];saveCart();$('#ccount').textContent='0';$('#cfoot button[data-a="cwa"]')?.setAttribute('disabled','disabled');
+  orderSaved=true;savedOrderRef=String(ref);lastOrderSignature=signature;orderSubmitting=false;cart=[];saveCart();checkout=false;paintCart();$('#ccount').textContent='0';
   const dt=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
   const lines=(savedOrder.items||[]).map((i,n)=>`${n+1}. ${i.name}${i.variant?' ('+i.variant+')':''} — ${i.brand||''}\n   Qty: ${i.qty} x ${money(i.price)} = ${money(i.price*i.qty)}`).join('\n');
   const msg=`*${S.brand} — E-BILL*\nRef: #${ref} | Date: ${dt}\n--------------------------------\n*CUSTOMER DETAILS*\nName: ${name}\nPhone: ${phone}\nDelivery Address: ${addr}, ${city}\nPayment Method: ${pm}\nDelivery Method: ${savedOrder.delivery}\nNotes: ${notes}\n--------------------------------\n*ORDERED ITEMS*\n${lines}\n--------------------------------\nSubtotal: ${money(savedOrder.subtotal)}\n${savedOrder.discount>0?`Promo discount: -${money(savedOrder.discount)}\n`:''}Delivery Fee: ${money(savedOrder.deliveryFee)}\n*TOTAL E-BILL: ${money(savedOrder.total)}*\n--------------------------------\nPlease confirm my order. Thank you!`;
