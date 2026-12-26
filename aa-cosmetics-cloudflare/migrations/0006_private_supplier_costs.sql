@@ -1,4 +1,5 @@
--- Keep supplier costs out of public product JSON and snapshot whether an order cost is known.
+-- Keep supplier costs private, track whether an order cost is known, and record delivery time for the 24-hour returns policy.
+ALTER TABLE orders ADD COLUMN delivered_at TEXT;
 ALTER TABLE catalog_products
   ADD COLUMN cost_price INTEGER CHECK (cost_price IS NULL OR cost_price >= 0);
 
