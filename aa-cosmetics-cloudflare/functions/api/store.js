@@ -77,8 +77,8 @@ async function writeState(DB, state) {
         JSON.stringify(cleanProduct),
         p.stock === false ? 0 : p.qty,
         p.stock === false ? 0 : 1,
-        preserveLiveStock ? 1 : 0,
-        p.cost === undefined || p.cost === null ? null : p.cost
+        p.cost === undefined || p.cost === null ? null : p.cost,
+        preserveLiveStock ? 1 : 0
       )
     );
   });
