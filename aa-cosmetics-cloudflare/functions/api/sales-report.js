@@ -19,10 +19,10 @@ export async function onRequestGet({ request, env }) {
   else if(o.status==='cancelled')summary.cancelledOrders++;
  }
  if(!orders.length)return json({period:{start:start||null,end:end||null},summary,products:[],statuses:[]});
- const ids=orders.map(o=>o.id),ph=ids.map(()=>'?').join(',');
+ const itemWhere=clauses.map(x=>x.replace(/created_at/g,'o.created_at')).join(' AND ');
  const [ir,ar]=await Promise.all([
-  env.DB.prepare(`SELECT oi.order_id,oi.product_id,oi.name,oi.brand,oi.variant,oi.qty,oi.unit_price,oi.unit_cost,oi.unit_cost_known,oi.unit_refund_price,o.status FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.order_id IN (${ph})`).bind(...ids).all(),
-  env.DB.prepare(`SELECT order_id,product_id,variant,kind,qty,refund_amount,cost_loss FROM order_item_adjustments WHERE order_id IN (${ph})`).bind(...ids).all()
+  env.DB.prepare(`SELECT oi.order_id,oi.product_id,oi.name,oi.brand,oi.variant,oi.qty,oi.unit_price,oi.unit_cost,oi.unit_cost_known,oi.unit_refund_price,o.status FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE ${itemWhere}`).bind(...params).all(),
+  env.DB.prepare(`SELECT a.order_id,a.product_id,a.variant,a.kind,a.qty,a.refund_amount,a.cost_loss FROM order_item_adjustments a JOIN orders o ON o.id=a.order_id WHERE ${itemWhere}`).bind(...params).all()
  ]);
  const am=new Map();for(const a of ar.results||[]){const k=[a.order_id,a.product_id,a.variant].join('|'),v=am.get(k)||[];v.push(a);am.set(k,v)}
  const pm=new Map();for(const i of ir.results||[]){if(i.status!=='delivered')continue;const k=[i.order_id,i.product_id,i.variant].join('|'),adj=am.get(k)||[],ret=adj.filter(a=>a.kind==='return'),dam=adj.filter(a=>a.kind==='damage');
