@@ -27,7 +27,7 @@ export async function onRequestPost({ request, env }) {
 
   if (!orderId || !/^[A-Za-z0-9_-]{1,80}$/.test(productId) ||
       !['return', 'damage'].includes(kind) || !Number.isSafeInteger(qty) || qty < 1 ||
-      !/(damag|incorrect|wrong)/i.test(note) ||
+      !note ||
       (suppliedCost !== undefined && (!Number.isSafeInteger(suppliedCost) || suppliedCost < 0 || suppliedCost > MAX_AMOUNT))) {
     return json({ error: 'Please check the selected product, quantity, and supplier cost.' }, 400);
   }
@@ -78,6 +78,10 @@ export async function onRequestPost({ request, env }) {
       `).bind(unitCost, orderId, productId, variant));
     }
     await env.DB.batch(statements);
+    const saved = await env.DB.prepare(
+      'SELECT id, kind, qty, refund_amount, cost_loss, note FROM order_item_adjustments WHERE id = ?'
+    ).bind(id).first();
+    if (!saved) return json({ error: 'The adjustment was not confirmed in the database. Please refresh and try again.' }, 500);
   } catch (error) {
     const message = String(error?.message || '');
     if (message.includes('ADJUSTMENT_QTY_EXCEEDED')) return json({ error: 'That quantity has already been returned or marked damaged.' }, 409);
