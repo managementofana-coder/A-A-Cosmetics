@@ -1,5 +1,11 @@
 import { json, config, validSession, originIsSame } from './_auth.js';
 
+function maskEmail(email) {
+  const [username, domain] = String(email || '').split('@');
+  if (!username || !domain) return '';
+  return username.charAt(0) + '•••@' + domain;
+}
+
 async function ensureTable(DB) {
   await DB.prepare(`
     CREATE TABLE IF NOT EXISTS customer_feedback (
@@ -23,7 +29,7 @@ export async function onRequestGet({ request, env }) {
       'SELECT id,email,rating,feedback,created_at FROM customer_feedback ORDER BY rating DESC, created_at DESC LIMIT 300'
     ).all();
     const feedback = rows.results || [];
-    return json({ feedback: isAdmin ? feedback : feedback.slice(0, 40).map(({ rating, feedback, created_at }) => ({ rating, feedback, created_at })) });
+    return json({ feedback: isAdmin ? feedback : feedback.slice(0, 40).map(({ email, rating, feedback, created_at }) => ({ emailMasked: maskEmail(email), rating, feedback, created_at })) });
   } catch {
     return json({ error: 'Could not load customer feedback.' }, 503);
   }
