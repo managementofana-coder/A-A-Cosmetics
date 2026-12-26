@@ -37,13 +37,13 @@ export async function onRequestGet({request,env}){
  const cfg=config(env); if(!cfg||!env.DB)return json({error:'Order storage is not configured.'},503);
  if(!await validSession(request,cfg.secret))return json({error:'Authentication required.'},401);
  const result=await env.DB.prepare(`SELECT id,created_at,customer_name,phone,address,payment_method,status,subtotal,discount,delivery_fee,total,items_json FROM orders ORDER BY created_at DESC LIMIT 250`).all();
- const itemResult=await env.DB.prepare(`SELECT order_id,product_id,name,brand,variant,qty,unit_price,unit_cost,unit_refund_price,image FROM order_items WHERE order_id IN (SELECT id FROM orders ORDER BY created_at DESC LIMIT 250)`).all();
+ const itemResult=await env.DB.prepare(`SELECT order_id,product_id,name,brand,variant,qty,unit_price,unit_cost,unit_refund_price,unit_cost_known,image FROM order_items WHERE order_id IN (SELECT id FROM orders ORDER BY created_at DESC LIMIT 250)`).all();
  const adjustmentResult=await env.DB.prepare(`SELECT id,order_id,product_id,variant,kind,qty,refund_amount,cost_loss,created_at,note FROM order_item_adjustments WHERE order_id IN (SELECT id FROM orders ORDER BY created_at DESC LIMIT 250) ORDER BY created_at DESC`).all();
  const adjustmentsByItem=new Map();
  for(const a of adjustmentResult.results||[]){const key=[a.order_id,a.product_id,a.variant].join('|');const list=adjustmentsByItem.get(key)||[];list.push(a);adjustmentsByItem.set(key,list);}
  const orderRowsById=new Map((result.results||[]).map(r=>[r.id,r]));
  const itemsByOrder=new Map();
- for(const i of itemResult.results||[]){const key=[i.order_id,i.product_id,i.variant].join('|');const adjustments=adjustmentsByItem.get(key)||[];const returnedQty=adjustments.filter(a=>a.kind==='return').reduce((n,a)=>n+a.qty,0);const damagedQty=adjustments.filter(a=>a.kind==='damage').reduce((n,a)=>n+a.qty,0);const list=itemsByOrder.get(i.order_id)||[];list.push({productId:i.product_id,name:i.name,brand:i.brand,variant:i.variant,qty:i.qty,price:i.unit_price,cost:i.unit_cost||0,refundPrice:i.unit_refund_price||Math.round(i.unit_price*((Number(orderRowsById.get(i.order_id)?.subtotal)||0)>0?(Number(orderRowsById.get(i.order_id).subtotal)-Number(orderRowsById.get(i.order_id).discount||0))/Number(orderRowsById.get(i.order_id).subtotal):1)),image:i.image,returnedQty,damagedQty,remainingQty:Math.max(0,i.qty-returnedQty-damagedQty),adjustments});itemsByOrder.set(i.order_id,list);}
+ for(const i of itemResult.results||[]){const key=[i.order_id,i.product_id,i.variant].join('|');const adjustments=adjustmentsByItem.get(key)||[];const returnedQty=adjustments.filter(a=>a.kind==='return').reduce((n,a)=>n+a.qty,0);const damagedQty=adjustments.filter(a=>a.kind==='damage').reduce((n,a)=>n+a.qty,0);const list=itemsByOrder.get(i.order_id)||[];list.push({productId:i.product_id,name:i.name,brand:i.brand,variant:i.variant,qty:i.qty,price:i.unit_price,cost:i.unit_cost||0,costKnown:!!i.unit_cost_known,refundPrice:i.unit_refund_price||Math.round(i.unit_price*((Number(orderRowsById.get(i.order_id)?.subtotal)||0)>0?(Number(orderRowsById.get(i.order_id).subtotal)-Number(orderRowsById.get(i.order_id).discount||0))/Number(orderRowsById.get(i.order_id).subtotal):1)),image:i.image,returnedQty,damagedQty,remainingQty:Math.max(0,i.qty-returnedQty-damagedQty),adjustments});itemsByOrder.set(i.order_id,list);}
  const orders=(result.results||[]).map(r=>({id:r.id,date:new Date(r.created_at).toLocaleString('en-GB',{timeZone:'UTC'}),name:r.customer_name,phone:r.phone,address:r.address,pay:r.payment_method,status:r.status,subtotal:r.subtotal,discount:r.discount,deliveryFee:r.delivery_fee,total:r.total,items:itemsByOrder.get(r.id)||[],adjustments:(adjustmentResult.results||[]).filter(a=>a.order_id===r.id)}));
  return json({orders});
 }
@@ -68,7 +68,7 @@ export async function onRequestPost({request,env}){
  for(const item of itemsIn){
   const id=clean(item?.productId,80),qty=item?.qty;
   if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||!Number.isSafeInteger(qty)||qty<1||qty>100)return json({error:'One or more cart items are invalid.'},400);
-  const row=await env.DB.prepare('SELECT data_json,stock_qty,is_active FROM catalog_products WHERE id=?').bind(id).first();
+  const row=await env.DB.prepare('SELECT data_json,stock_qty,is_active,cost_price FROM catalog_products WHERE id=?').bind(id).first();
   if(!row||!row.is_active||row.stock_qty<qty)return json({error:'A product in your cart is no longer available in the requested quantity. Please refresh your cart.'},409);
   let p;try{p=JSON.parse(row.data_json)}catch{return json({error:'A product record is invalid.'},503)};
   const vd=optionPrice(p.vols,item.volumeLabel||'');const fd=optionPrice(p.flavs,item.flavourLabel||'');
@@ -77,15 +77,16 @@ export async function onRequestPost({request,env}){
   const unitPrice=Math.round(base*(1-(Number(p.disc)||0)/100));
   subtotal+=unitPrice*qty;if(!Number.isSafeInteger(subtotal)||subtotal>MAX_AMOUNT)return json({error:'Order total is too large.'},400);
   const variant=[item.volumeLabel,item.flavourLabel].filter(Boolean).join(' / ')||'Standard';
-  const unitCost=Number.isSafeInteger(Number(p.cost))&&Number(p.cost)>=0?Number(p.cost):0;
-  built.push({productId:id,name:clean(p.name,160),brand:clean(p.brand,100),variant,qty,price:unitPrice,cost:unitCost,image:clean(p.img,2048)});
+  const unitCost=row.cost_price===null||row.cost_price===undefined?0:Number(row.cost_price);
+  const unitCostKnown=row.cost_price!==null&&row.cost_price!==undefined;
+  built.push({productId:id,name:clean(p.name,160),brand:clean(p.brand,100),variant,qty,price:unitPrice,cost:unitCost,costKnown:unitCostKnown,image:clean(p.img,2048)});
  }
  const discount=Math.round(subtotal*promoPct/100),deliveryFee=Number(delivery.fee)||0,total=subtotal-discount+deliveryFee;
  if(![discount,deliveryFee,total].every(money))return json({error:'The order total is invalid.'},400);
  const id=`AA-${crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase()}`,createdAt=new Date().toISOString();
  const itemsForOrder=built.map(({productId,...x})=>({...x,productId}));
  const stmts=[env.DB.prepare(`INSERT INTO orders (id,created_at,customer_name,phone,address,payment_method,delivery_method,notes,subtotal,discount,delivery_fee,total,status,items_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'pending',?)`).bind(id,createdAt,name,phone,address,payment,delivery.label,notes,subtotal,discount,deliveryFee,total,JSON.stringify(itemsForOrder))];
- for(const item of built){const refundUnit=subtotal>0?Math.round(item.price*(subtotal-discount)/subtotal):item.price;stmts.push(env.DB.prepare(`INSERT INTO order_items (order_id,product_id,name,brand,variant,qty,unit_price,image,unit_cost,unit_refund_price) VALUES (?,?,?,?,?,?,?,?,?,?)`).bind(id,item.productId,item.name,item.brand,item.variant,item.qty,item.price,item.image,item.cost,refundUnit));}
+ for(const item of built){const refundUnit=subtotal>0?Math.round(item.price*(subtotal-discount)/subtotal):item.price;stmts.push(env.DB.prepare(`INSERT INTO order_items (order_id,product_id,name,brand,variant,qty,unit_price,image,unit_cost,unit_refund_price,unit_cost_known) VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(id,item.productId,item.name,item.brand,item.variant,item.qty,item.price,item.image,item.cost,refundUnit,item.costKnown?1:0));}
  try{await env.DB.batch(stmts)}catch(e){const m=String(e?.message||'');if(m.includes('INSUFFICIENT_STOCK')||m.includes('PRODUCT_UNAVAILABLE'))return json({error:'Stock changed while you were checking out. Please refresh the cart and try again.'},409);return json({error:'Your order could not be saved. Please try again.'},500)}
  return json({order:{id,createdAt,status:'pending',subtotal,discount,deliveryFee,total,delivery:delivery.label,items:itemsForOrder}},201);
 }
