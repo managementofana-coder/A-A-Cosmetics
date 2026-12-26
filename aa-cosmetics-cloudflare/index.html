@@ -545,6 +545,7 @@ let S=cl(DEF);try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S={...S,...
 const LEGACY_ORDERS=Array.isArray(S.orders)?cl(S.orders):[]; delete S.passcode; S.orders=[];
 let cart=[];try{cart=JSON.parse(localStorage.getItem(CK))||[]}catch(e){}
 let W=null,adminOn=false,ai=0,ofilter='all',dirty=false,checkout=false,promo=null,q='';
+let orderSubmitting=false;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const money=n=>'LKR '+Number(n||0).toLocaleString('en-US');
 const price=(p,x=0)=>{const b=(+p.price||0)+x;return p.disc>0?Math.round(b*(1-p.disc/100)):b};
@@ -897,6 +898,7 @@ function summary(){
 async function sendWA(){
  const g=id=>document.getElementById(id),err=m=>{g('cerr').textContent=m;g('cerr').hidden=false};
  if(!g('cerr')||!g('cwa'))return;
+ if(orderSubmitting)return err('Your order is already being submitted. Please wait for confirmation.');
  g('cerr').hidden=true;g('cwa').hidden=true;
  const name=g('cn').value.trim(),phone=g('cp').value.trim(),addr=g('ca').value.trim(),city=g('cc').value.trim(),notes=g('co').value.trim()||'None';
  const digits=phone.replace(/\D/g,'');
@@ -911,8 +913,9 @@ async function sendWA(){
  const signature=[cart.map(i=>`${i.k}:${i.qty}`).join(','),name,phone,addr,city,pm,d.id,promo?.code||''].join('|');
  if(signature===lastOrderSignature)return err('This order has already been prepared. Please check WhatsApp before submitting it again.');
  // Open a blank tab during the user gesture so the browser does not block WhatsApp after the database request.
+ orderSubmitting=true;
  const win=window.open('about:blank','_blank');
- if(!win)return err('Your browser blocked the WhatsApp window. Please allow pop-ups for this site and try again.');
+ if(!win){orderSubmitting=false;return err('Your browser blocked the WhatsApp window. Please allow pop-ups for this site and try again.');}
  try{win.opener=null}catch(_){}
  const payload={name,phone,address:addr+', '+city,payment:pm,delivery:d.label,notes,subtotal:s,discount:pa,deliveryFee:d.fee,total:tot,
    deliveryId:d.id,promoCode:promo?.code||'',items:cart.map(i=>{const p=byId(i.id)||{};const vol=i.volumeLabel||(p.vols||[]).find(x=>i.variant&&i.variant.includes(x.l))?.l||'';const flav=i.flavourLabel||(p.flavs||[]).find(x=>i.variant&&i.variant.includes(x.l))?.l||'';return {productId:i.id,volumeLabel:vol,flavourLabel:flav,qty:i.qty}})};
@@ -922,7 +925,7 @@ async function sendWA(){
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||'Your order could not be saved securely. Please try again.');
   const savedOrder=result.order,ref=savedOrder?.id;if(!ref)throw new Error('The order service returned an invalid confirmation.');
-  orderSaved=true;savedOrderRef=String(ref);lastOrderSignature=signature;
+  orderSaved=true;savedOrderRef=String(ref);lastOrderSignature=signature;orderSubmitting=false;
   const dt=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
   const lines=(savedOrder.items||[]).map((i,n)=>`${n+1}. ${i.name}${i.variant?' ('+i.variant+')':''} — ${i.brand||''}\n   Qty: ${i.qty} x ${money(i.price)} = ${money(i.price*i.qty)}`).join('\n');
   const msg=`*${S.brand} — E-BILL*\nRef: #${ref} | Date: ${dt}\n--------------------------------\n*CUSTOMER DETAILS*\nName: ${name}\nPhone: ${phone}\nDelivery Address: ${addr}, ${city}\nPayment Method: ${pm}\nDelivery Method: ${savedOrder.delivery}\nNotes: ${notes}\n--------------------------------\n*ORDERED ITEMS*\n${lines}\n--------------------------------\nSubtotal: ${money(savedOrder.subtotal)}\n${savedOrder.discount>0?`Promo discount: -${money(savedOrder.discount)}\n`:''}Delivery Fee: ${money(savedOrder.deliveryFee)}\n*TOTAL E-BILL: ${money(savedOrder.total)}*\n--------------------------------\nPlease confirm my order. Thank you!`;
@@ -943,7 +946,7 @@ async function sendWA(){
    chrome();g('cwa').textContent=`Your order #${savedOrderRef} has been saved. Please do not submit it again. If WhatsApp did not open, contact our team and provide this reference.`;g('cwa').hidden=false;
    return;
   }
-  try{win.close()}catch(_){}err(error.message||'Your order could not be saved. Please try again.');
+  orderSubmitting=false;try{win.close()}catch(_){}err(error.message||'Your order could not be saved. Please try again.');
  }
 }
 
