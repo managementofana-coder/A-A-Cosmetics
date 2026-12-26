@@ -36,7 +36,7 @@ export async function onRequestPost({ request, env }) {
   if (order.status !== 'delivered') return json({ error: 'Returns and damage can only be recorded for delivered orders.' }, 409);
 
   const item = await env.DB.prepare(`
-    SELECT qty, unit_price, unit_cost, unit_refund_price
+    SELECT qty, unit_price, unit_cost, unit_cost_known, unit_refund_price
     FROM order_items WHERE order_id = ? AND product_id = ? AND variant = ?
   `).bind(orderId, productId, variant).first();
   if (!item) return json({ error: 'The selected product was not found in this order.' }, 404);
@@ -56,8 +56,9 @@ export async function onRequestPost({ request, env }) {
   if (!Number.isSafeInteger(refundAmount) || refundAmount > MAX_AMOUNT) return json({ error: 'Refund amount is invalid.' }, 400);
 
   let unitCost = Number(item.unit_cost || 0);
+  if (suppliedCost !== undefined && item.unit_cost_known) return json({ error: 'A saved supplier cost cannot be overwritten from a return or damage entry.' }, 409);
   if (suppliedCost !== undefined) unitCost = suppliedCost;
-  if (kind === 'damage' && suppliedCost === undefined && unitCost === 0) {
+  if (kind === 'damage' && suppliedCost === undefined && !item.unit_cost_known) {
     return json({ error: 'Supplier cost is not recorded for this item. Enter its cost per unit before recording the damage.' }, 400);
   }
   const costLoss = kind === 'damage' ? unitCost * qty : 0;
@@ -72,8 +73,8 @@ export async function onRequestPost({ request, env }) {
     `).bind(id, orderId, productId, variant, kind, qty, refundAmount, costLoss, new Date().toISOString(), note)];
     if (suppliedCost !== undefined) {
       statements.push(env.DB.prepare(`
-        UPDATE order_items SET unit_cost = ?
-        WHERE order_id = ? AND product_id = ? AND variant = ? AND unit_cost = 0
+        UPDATE order_items SET unit_cost = ?, unit_cost_known = 1
+        WHERE order_id = ? AND product_id = ? AND variant = ? AND unit_cost_known = 0
       `).bind(unitCost, orderId, productId, variant));
     }
     await env.DB.batch(statements);
