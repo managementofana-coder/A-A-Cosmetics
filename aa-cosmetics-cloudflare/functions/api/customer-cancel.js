@@ -1,5 +1,5 @@
 import { json, originIsSame } from './_auth.js';
-const cleanPhone = value => String(value || '').replace(/\\D/g, '').slice(-12);
+const cleanPhone = value => String(value || '').replace(/\D/g, '').slice(-12);
 
 export async function onRequestPost({ request, env }) {
   if (!originIsSame(request)) return json({ error: 'Request origin rejected.' }, 403);
