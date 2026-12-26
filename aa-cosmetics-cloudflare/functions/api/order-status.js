@@ -12,12 +12,12 @@ export async function onRequestPost({ request, env }) {
   const status = body?.status;
   if (!id || !['dispatched', 'processing', 'delivered', 'cancelled'].includes(status)) return json({ error: 'Invalid order update.' }, 400);
   const result = await env.DB.prepare(`
-    UPDATE orders SET status = ? WHERE id = ? AND (
+    UPDATE orders SET status = ?, delivered_at = CASE WHEN ? = 'delivered' THEN ? ELSE delivered_at END WHERE id = ? AND (
       (status = 'pending' AND ? IN ('dispatched', 'cancelled')) OR
       (status = 'dispatched' AND ? IN ('processing', 'cancelled')) OR
       (status = 'processing' AND ? IN ('delivered', 'cancelled'))
     )
-  `).bind(status, id, status, status, status).run();
+  `).bind(status, status, new Date().toISOString(), id, status, status, status).run();
   if (!result.meta?.changes) {
     const order = await env.DB.prepare('SELECT id, status FROM orders WHERE id = ?').bind(id).first();
     if (!order) return json({ error: 'Order not found.' }, 404);
