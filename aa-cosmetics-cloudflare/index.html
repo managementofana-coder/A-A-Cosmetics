@@ -689,11 +689,13 @@ function paintDetail(){
  const base=price({...p,disc:0},(p.vols[D.vi]?.d||0)+(p.flavs[D.fi]?.d||0));$('#dop').textContent=p.disc>0?money(base):'';
  if($('#dvols'))$('#dvols').innerHTML=p.vols.map((x,i)=>`<button data-a="dv" data-i="${i}" class="px-gutter-md py-2 rounded-full border font-mono text-label-lg transition-colors ${i===D.vi?'bg-light-primary text-light-on-primary border-light-primary':'bg-light-surface-bright border-light-outline-variant hover:border-light-primary'}">${esc(x.l)}</button>`).join('');
  if($('#dflav'))$('#dflav').innerHTML=p.flavs.map((x,i)=>`<button data-a="df" data-i="${i}" class="px-gutter-md py-2 rounded-full border text-label-lg transition-colors ${i===D.fi?'bg-light-secondary-container text-light-on-secondary-container border-light-primary':'bg-light-surface-bright border-light-outline-variant hover:border-light-primary'}">${esc(x.l)}</button>`).join('');
- const remaining=remainingStock(p);D.qty=Math.max(1,Math.min(D.qty,remaining||1));$('#dqv').textContent=D.qty;
- const plus=$('#dqplus'),note=$('#dqstock'),add=$('[data-a="dadd"]');
- if(note)note.textContent=remaining>0&&D.qty>=remaining?'Only '+remaining+' more available in stock.':remaining<=0?'You have added all available stock to your cart.':'';
+ const totalStock=Math.max(0,Number(p.qty)||0),inCart=cartQtyForProduct(p.id),remaining=remainingStock(p);
+ D.qty=remaining>0?Math.max(1,Math.min(D.qty||1,remaining)):0;$('#dqv').textContent=D.qty;
+ const plus=$('#dqplus'),note=$('#dqstock'),add=$('[data-a="dadd"]'),minus=$('[data-a="dq"][data-d="-1"]');
+ if(note)note.textContent=remaining<=0?(inCart>0?'All '+inCart+' of '+totalStock+' available units are already in your cart.':'Currently out of stock.'):D.qty>=remaining?'You can add up to '+remaining+' more unit(s).':'';
  if(plus)plus.hidden=remaining<=0||D.qty>=remaining;
- if(add){add.disabled=remaining<=0;add.classList.toggle('opacity-40',remaining<=0);const label=add.querySelector('span');if(label)label.textContent=remaining>0?'Add to Cart':'Maximum Stock in Cart'}
+ if(minus)minus.disabled=remaining<=0||D.qty<=1;
+ if(add){add.disabled=remaining<=0;add.classList.toggle('opacity-40',remaining<=0);const label=add.querySelector('span');if(label)label.textContent=remaining>0?'Add to Cart':inCart>0?'All Available Stock in Cart':'Out of Stock'}
 }
 function rel(d){const g=$('#rg');if(!g||!g.children.length)return;const card=g.children[0],gap=parseFloat(getComputedStyle(g).columnGap)||24;g.scrollBy({left:(card.getBoundingClientRect().width+gap)*d,behavior:'smooth'});}
 
@@ -836,6 +838,23 @@ async function saveStoreToServer(store){
  if(!res.ok)throw new Error(data.error||'Store settings could not be saved securely.');
  await refreshStoreFromServer();
 }
+let stockRefreshBusy=false;
+async function refreshVisibleStock(){
+ if(stockRefreshBusy||document.hidden)return;
+ stockRefreshBusy=true;
+ const routeBefore=location.hash,scrollBefore=window.scrollY;
+ try{
+  await refreshStoreFromServer();
+  if(location.hash!==routeBefore)return;
+  if(routeBefore==='#/admin'&&adminOn){if(!dirty){W.products=cl(S.products);W.products.forEach(p=>p.__baseQty=p.qty);aRe()}return}
+  if(D?.p){const fresh=byId(D.p.id);if(fresh){D.p=fresh;paintDetail()}}
+  if(!routeBefore.startsWith('#/products/')&&!routeBefore.startsWith('#/admin')&&$('#cbk').hidden){route();window.scrollTo(0,scrollBefore)}
+  if(!$('#cbk').hidden&&!checkout)paintCart();
+ }catch(error){console.warn('Live stock refresh was unavailable:',error)}
+ finally{stockRefreshBusy=false}
+}
+addEventListener('focus',refreshVisibleStock);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleStock()});
 async function verifyAdminSession(){
  try{const res=await fetch('/api/admin-session',{method:'GET',credentials:'same-origin',cache:'no-store'});const data=await res.json();if(res.ok&&data.authenticated&&location.hash==='#/admin'){await refreshStoreFromServer();adminOn=true;W=cl(S);W.products.forEach(p=>p.__baseQty=p.qty);W.orders=await loadAdminOrders();ai=0;dirty=false;aRe(false)}}catch(_){/* keep the locked admin screen visible if the API is unavailable */}
 }
@@ -864,7 +883,7 @@ function paintCart(){
  if(!cart.length){checkout=false;foot.hidden=true;$('#cback').hidden=true;body.innerHTML=`<div class="flex flex-col items-center justify-center text-center py-section gap-gutter-md"><div class="w-16 h-16 rounded-full bg-light-secondary-container flex items-center justify-center text-light-primary">${ICON('shopping_bag','!text-[32px]')}</div><div class="flex flex-col gap-gutter-xs"><h3 class="font-headline text-title-lg">Your cart is looking a little empty!</h3><p class="text-body-md text-light-on-surface-variant">Your next beauty favourite might be just a click away.</p></div><button data-a="cclose" class="${PRI}px-gutter-lg py-2.5 text-label-lg">Continue Shopping</button></div>`;return}
  foot.hidden=false;
  if(!checkout){
-  body.innerHTML=`<div class="flex flex-col gap-gutter-md">${cart.map(i=>`<div class="flex gap-gutter-md p-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant/50"><img loading="lazy" decoding="async" src="${i.img}" alt="${esc(i.name)}" class="w-20 h-20 rounded object-cover shrink-0"><div class="flex-1 flex flex-col justify-between gap-gutter-xs"><div class="flex items-start justify-between gap-gutter-xs"><div><span class="text-label-sm text-light-primary">${esc(i.brand)}</span><h4 class="font-headline text-title-md">${esc(i.name)}</h4><span class="font-mono text-label-sm text-light-on-surface-variant">${i.variant?esc(i.variant)+' · ':''}${money(i.price)} each</span></div><button data-a="crm" data-k="${esc(i.k)}" aria-label="Remove" class="text-light-on-surface-variant hover:text-light-error p-1">${ICON('delete_outline')}</button></div><div class="flex items-center justify-between"><div class="inline-flex items-center rounded-full border border-light-outline-variant bg-light-surface-bright"><button data-a="cq" data-k="${esc(i.k)}" data-d="-1" aria-label="Decrease" class="w-7 h-7 hover:bg-light-secondary-container rounded-l-full">-</button><span class="px-2.5 font-mono text-label-sm">${i.qty}</span>${cartQtyForProduct(i.id)<Number(byId(i.id)?.qty||0)?'<button data-a="cq" data-k="'+esc(i.k)+'" data-d="1" aria-label="Increase" class="w-7 h-7 hover:bg-light-secondary-container rounded-r-full">+</button>':''}</div>${cartQtyForProduct(i.id)>=Number(byId(i.id)?.qty||0)?'<p class="text-[11px] text-light-on-surface-variant mt-1">Only '+(Number(byId(i.id)?.qty)||0)+' available in stock.</p>':''}<span class="font-mono text-mono-md">${money(i.price*i.qty)}</span></div></div></div>`).join('')}</div>`;
+  body.innerHTML=`<div class="flex flex-col gap-gutter-md">${cart.map(i=>`<div class="flex gap-gutter-md p-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant/50"><img loading="lazy" decoding="async" src="${i.img}" alt="${esc(i.name)}" class="w-20 h-20 rounded object-cover shrink-0"><div class="flex-1 flex flex-col justify-between gap-gutter-xs"><div class="flex items-start justify-between gap-gutter-xs"><div><span class="text-label-sm text-light-primary">${esc(i.brand)}</span><h4 class="font-headline text-title-md">${esc(i.name)}</h4><span class="font-mono text-label-sm text-light-on-surface-variant">${i.variant?esc(i.variant)+' · ':''}${money(i.price)} each</span></div><button data-a="crm" data-k="${esc(i.k)}" aria-label="Remove" class="text-light-on-surface-variant hover:text-light-error p-1">${ICON('delete_outline')}</button></div><div class="flex items-center justify-between"><div class="inline-flex items-center rounded-full border border-light-outline-variant bg-light-surface-bright"><button data-a="cq" data-k="${esc(i.k)}" data-d="-1" aria-label="Decrease" class="w-7 h-7 hover:bg-light-secondary-container rounded-l-full">-</button><span class="px-2.5 font-mono text-label-sm">${i.qty}</span>${cartQtyForProduct(i.id)<Number(byId(i.id)?.qty||0)?'<button data-a="cq" data-k="'+esc(i.k)+'" data-d="1" aria-label="Increase" class="w-7 h-7 hover:bg-light-secondary-container rounded-r-full">+</button>':''}</div>${cartQtyForProduct(i.id)>=Number(byId(i.id)?.qty||0)?'<p class="text-[11px] text-light-on-surface-variant mt-1">All '+(Number(byId(i.id)?.qty)||0)+' available unit(s) are in your cart.</p>':''}<span class="font-mono text-mono-md">${money(i.price*i.qty)}</span></div></div></div>`).join('')}</div>`;
   foot.innerHTML=`<div class="flex items-center justify-between"><span class="text-title-md">Order Subtotal</span><span class="font-mono text-title-lg text-light-primary">${money(sub())}</span></div><button data-a="cgo" class="w-full ${PRI}py-3 text-label-lg uppercase tracking-wider">Proceed to Checkout</button>`;return}
  const dl=S.delivery.filter(d=>d.on),pl=S.payment.filter(p=>p.on),keep=id=>document.getElementById(id)?.value||'';
  const old={n:keep('cn'),p:keep('cp'),a:keep('ca'),c:keep('cc'),o:keep('co'),pc:keep('pci'),ck:document.getElementById('cok')?.checked};
@@ -1032,7 +1051,7 @@ const A_={
  addf(){W.products[ai].flavs.push({l:'New Flavour',d:0,img:''});dirty=true;aRe()},rmf(d){W.products[ai].flavs.splice(+d.i,1);dirty=true;aRe()},
  adddelivery(){W.delivery.push({id:'del-'+Date.now(),label:'New Delivery Option',fee:500,on:true});dirty=true;aRe()},rmdelivery(d){W.delivery.splice(+d.i,1);dirty=true;aRe()},
  addpayment(){W.payment.push({id:'pay-'+Date.now(),label:'New Payment Option',on:true});dirty=true;aRe()},rmpayment(d){W.payment.splice(+d.i,1);dirty=true;aRe()},
- ofil(d){ofilter=d.f;aRe()},async ost(d){const o=W.orders.find(x=>x.id===d.id);if(!o)return;try{const res=await fetch('/api/order-status',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:d.id,status:d.s})});if(!res.ok)throw new Error('Could not update this order.');o.status=d.s;aRe();toast('Order status updated securely.')}catch(_){toast('Order status could not be saved. Please try again.')}}
+ ofil(d){ofilter=d.f;aRe()},async ost(d){const o=W.orders.find(x=>x.id===d.id);if(!o)return;try{const res=await fetch('/api/order-status',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:d.id,status:d.s})});if(!res.ok){const data=await res.json().catch(()=>({}));throw new Error(data.error||'Could not update this order.')}o.status=d.s;await refreshStoreFromServer();if(!dirty){W.products=cl(S.products);W.products.forEach(p=>p.__baseQty=p.qty)}W.orders=await loadAdminOrders();aRe();toast(d.s==='cancelled'?'Order cancelled. Restored stock has been refreshed.':d.s==='pending'?'Order reopened. Reserved stock has been refreshed.':'Order status updated securely.')}catch(error){toast(error.message||'Order status could not be saved. Please try again.')}}
 };
 document.addEventListener('click',e=>{const more=e.target.closest('[data-catdesc-toggle]');if(more){const d=document.getElementById('cat-description');if(d){const open=more.getAttribute('aria-expanded')!=='true';d.classList.toggle('hidden',!open);more.setAttribute('aria-expanded',String(open));more.textContent=open?'VIEW LESS':'VIEW MORE'}return}const t=e.target.closest('[data-a]');if(t&&A_[t.dataset.a]){if(t.tagName==='A'&&t.dataset.a==='ajump')e.preventDefault();A_[t.dataset.a](t.dataset,t,e)}if(e.target.id==='cbk')A_.cclose()});
 document.addEventListener('input',e=>{
