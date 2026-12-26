@@ -128,7 +128,7 @@ if (!row) {
   const products = (result.results||[]).map(r => { const p=JSON.parse(r.data_json); delete p.cost; p.qty=r.stock_qty; p.stock=!!r.is_active && r.stock_qty>0; if(includePrivateCosts) p.cost=r.cost_price; return p; });
   return {settings,products};
 }
-export async function onRequestGet({env}) {
+export async function onRequestGet({request,env}) {
   if (!env.DB) return json({error:'Store database is not configured.'},503);
   try { const cfg=config(env); const isAdmin=!!cfg && await validSession(request,cfg.secret); return json(await readState(env.DB,isAdmin)); } catch (e) { return json({error:'Could not load the store catalogue.'},503); }
 }
