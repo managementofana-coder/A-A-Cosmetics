@@ -30,7 +30,7 @@ export async function onRequestPost({ request, env }) {
   const id = typeof body?.id === 'string' ? body.id.slice(0, 40) : '';
   const status = body?.status;
 
-  if (!id || !['pending', 'delivered', 'cancelled'].includes(status)) {
+  if (!id || !['pending', 'dispatched', 'delivered', 'cancelled'].includes(status)) {
     return json({ error: 'Invalid order update.' }, 400);
   }
 
@@ -40,7 +40,8 @@ export async function onRequestPost({ request, env }) {
     WHERE id = ?
       AND (
         status = ?
-        OR (status = 'pending' AND ? IN ('delivered', 'cancelled'))
+        OR (status = 'pending' AND ? IN ('dispatched', 'delivered', 'cancelled'))
+        OR (status = 'dispatched' AND ? = 'delivered')
         OR (status = 'cancelled' AND ? = 'pending')
       )
   `).bind(status, id, status, status, status).run();
