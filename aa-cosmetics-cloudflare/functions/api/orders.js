@@ -53,6 +53,7 @@ export async function onRequestPost({request,env}){
  const digits=phone.replace(/\D/g,'');if(digits.length<9||digits.length>12)return json({error:'Please enter a valid phone number.'},400);
  const settings=await getSettings(env.DB);if(!settings)return json({error:'The store catalogue is not ready.'},503);
  const delivery=(settings.delivery||[]).find(d=>d.id===body.deliveryId&&d.on);if(!delivery)return json({error:'That delivery option is no longer available. Please refresh your cart.'},409);
+ if(delivery.id==='express'&&!/\bcolombo\b/i.test(address))return json({error:'Express Colombo delivery is only available for Colombo addresses. Please choose Standard Delivery.'},400);
  const pay=(settings.payment||[]).find(p=>p.on&&p.label===payment);if(!pay)return json({error:'That payment method is no longer available. Please refresh your cart.'},409);
  const promoCode=clean(body.promoCode,40).toUpperCase();let promoPct=0;
  if(promoCode){if(!settings.promo?.on||String(settings.promo.code||'').toUpperCase()!==promoCode)return json({error:'That promotional code is invalid or expired.'},400);promoPct=Math.min(100,Math.max(0,Number(settings.promo.pct)||0));}
