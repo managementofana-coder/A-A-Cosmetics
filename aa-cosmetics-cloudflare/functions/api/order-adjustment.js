@@ -65,11 +65,18 @@ export async function onRequestPost({ request, env }) {
 
   const id = `ADJ-${crypto.randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`;
   try {
-    await env.DB.prepare(`
+    const statements = [env.DB.prepare(`
       INSERT INTO order_item_adjustments
         (id, order_id, product_id, variant, kind, qty, refund_amount, cost_loss, created_at, note)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(id, orderId, productId, variant, kind, qty, refundAmount, costLoss, new Date().toISOString(), note).run();
+    `).bind(id, orderId, productId, variant, kind, qty, refundAmount, costLoss, new Date().toISOString(), note)];
+    if (suppliedCost !== undefined) {
+      statements.push(env.DB.prepare(`
+        UPDATE order_items SET unit_cost = ?
+        WHERE order_id = ? AND product_id = ? AND variant = ? AND unit_cost = 0
+      `).bind(unitCost, orderId, productId, variant));
+    }
+    await env.DB.batch(statements);
   } catch (error) {
     const message = String(error?.message || '');
     if (message.includes('ADJUSTMENT_QTY_EXCEEDED')) return json({ error: 'That quantity has already been returned or marked damaged.' }, 409);
