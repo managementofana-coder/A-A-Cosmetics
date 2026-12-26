@@ -44,7 +44,7 @@ export async function onRequestPost({ request, env }) {
         OR (status = 'dispatched' AND ? = 'delivered')
         OR (status = 'cancelled' AND ? = 'pending')
       )
-  `).bind(status, id, status, status, status).run();
+  `).bind(status, id, status, status, status, status).run();
 
   if (!result.meta?.changes) {
     const order = await env.DB.prepare(
