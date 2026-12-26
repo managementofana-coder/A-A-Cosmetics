@@ -21,3 +21,25 @@ BEGIN
   UPDATE catalog_products SET stock_qty = stock_qty + COALESCE((SELECT SUM(qty) FROM order_items WHERE order_id = NEW.id AND product_id = catalog_products.id), 0)
   WHERE id IN (SELECT product_id FROM order_items WHERE order_id = NEW.id);
 END;
+
+-- Recreate the stock safeguards that were attached to the previous orders table.
+-- Dropping and rebuilding orders removes its existing triggers.
+CREATE TRIGGER IF NOT EXISTS reopened_order_stock_guard
+BEFORE UPDATE OF status ON orders
+WHEN OLD.status = 'cancelled' AND NEW.status <> 'cancelled'
+BEGIN
+  SELECT CASE WHEN EXISTS (
+    SELECT 1 FROM order_items oi
+    LEFT JOIN catalog_products cp ON cp.id = oi.product_id AND cp.is_active = 1
+    WHERE oi.order_id = NEW.id AND (cp.id IS NULL OR cp.stock_qty < oi.qty)
+  ) THEN RAISE(ABORT, 'INSUFFICIENT_STOCK') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS reopened_order_reserve_stock
+AFTER UPDATE OF status ON orders
+WHEN OLD.status = 'cancelled' AND NEW.status <> 'cancelled'
+BEGIN
+  UPDATE catalog_products
+  SET stock_qty = stock_qty - COALESCE((SELECT SUM(qty) FROM order_items WHERE order_id = NEW.id AND product_id = catalog_products.id), 0)
+  WHERE id IN (SELECT product_id FROM order_items WHERE order_id = NEW.id);
+END;
