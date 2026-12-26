@@ -35,10 +35,6 @@ export async function onRequestPost({ request, env }) {
   const order = await env.DB.prepare('SELECT id, status, subtotal, discount, delivered_at FROM orders WHERE id = ?').bind(orderId).first();
   if (!order) return json({ error: 'Order not found.' }, 404);
   if (order.status !== 'delivered') return json({ error: 'Returns and damage can only be recorded for delivered orders.' }, 409);
-  const deliveredAt = Date.parse(order.delivered_at || '');
-  if (!Number.isFinite(deliveredAt)) return json({ error: 'This order has no recorded delivery time, so the 24-hour return window cannot be verified.' }, 409);
-  if (Date.now() - deliveredAt > 24 * 60 * 60 * 1000 || deliveredAt > Date.now()) return json({ error: 'The 24-hour return window has expired.' }, 409);
-
   const item = await env.DB.prepare(`
     SELECT qty, unit_price, unit_cost, unit_cost_known, unit_refund_price
     FROM order_items WHERE order_id = ? AND product_id = ? AND variant = ?
