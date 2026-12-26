@@ -27,6 +27,7 @@ export async function onRequestPost({ request, env }) {
 
   if (!orderId || !/^[A-Za-z0-9_-]{1,80}$/.test(productId) ||
       !['return', 'damage'].includes(kind) || !Number.isSafeInteger(qty) || qty < 1 ||
+      !/(damag|incorrect|wrong)/i.test(note) ||
       (suppliedCost !== undefined && (!Number.isSafeInteger(suppliedCost) || suppliedCost < 0 || suppliedCost > MAX_AMOUNT))) {
     return json({ error: 'Please check the selected product, quantity, and supplier cost.' }, 400);
   }
