@@ -56,8 +56,10 @@ export async function onRequestPost({ request, env }) {
   if (!Number.isSafeInteger(refundAmount) || refundAmount > MAX_AMOUNT) return json({ error: 'Refund amount is invalid.' }, 400);
 
   let unitCost = Number(item.unit_cost || 0);
-  if (suppliedCost !== undefined && item.unit_cost_known) return json({ error: 'A saved supplier cost cannot be overwritten from a return or damage entry.' }, 409);
-  if (suppliedCost !== undefined) unitCost = suppliedCost;
+  // Keep an existing order-item supplier cost authoritative. Older UI clients may still
+  // send a cost value when their displayed cost-known flag is stale; ignore that value
+  // rather than rejecting the entire return/damage adjustment.
+  if (suppliedCost !== undefined && !item.unit_cost_known) unitCost = suppliedCost;
   if (kind === 'damage' && suppliedCost === undefined && !item.unit_cost_known) {
     return json({ error: 'Supplier cost is not recorded for this item. Enter its cost per unit before recording the damage.' }, 400);
   }
@@ -71,7 +73,7 @@ export async function onRequestPost({ request, env }) {
         (id, order_id, product_id, variant, kind, qty, refund_amount, cost_loss, created_at, note)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(id, orderId, productId, variant, kind, qty, refundAmount, costLoss, new Date().toISOString(), note)];
-    if (suppliedCost !== undefined) {
+    if (suppliedCost !== undefined && !item.unit_cost_known) {
       statements.push(env.DB.prepare(`
         UPDATE order_items SET unit_cost = ?, unit_cost_known = 1
         WHERE order_id = ? AND product_id = ? AND variant = ? AND unit_cost_known = 0
