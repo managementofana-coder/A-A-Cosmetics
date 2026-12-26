@@ -42,6 +42,7 @@ export async function onRequestGet({ env }) {
 
     const urls = [
       SITE + "/",
+      SITE + "/policies.html",
       ...COLLECTIONS.map(category => SITE + "/collections/" + encodeURIComponent(category))
     ];
 
