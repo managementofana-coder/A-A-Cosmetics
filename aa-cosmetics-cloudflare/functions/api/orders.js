@@ -12,6 +12,27 @@ async function getSettings(DB){
  const row=await DB.prepare('SELECT settings_json FROM store_settings WHERE id=1').first();
  if(!row) return null; try{return JSON.parse(row.settings_json)}catch{return null}
 }
+
+async function orderRateLimit(DB, request, secret) {
+ if(typeof secret!=='string'||secret.length<32) return {error:true};
+ const ip=request.headers.get('CF-Connecting-IP')||'unknown-client';
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const digest=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(`order-submit:${ip}`)));
+ const fingerprint=[...digest].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const now=Math.floor(Date.now()/1000),windowSeconds=600,maxAttempts=10;
+ const existing=await DB.prepare('SELECT attempts,window_started_at,blocked_until FROM admin_login_attempts WHERE ip_hash=?').bind('order:'+fingerprint).first();
+ if(existing?.blocked_until&&existing.blocked_until>now) return {limited:true,retryAfter:existing.blocked_until-now};
+ await DB.prepare(`INSERT INTO admin_login_attempts (ip_hash,attempts,window_started_at,blocked_until)
+  VALUES (?,1,?,NULL)
+  ON CONFLICT(ip_hash) DO UPDATE SET
+   attempts=CASE WHEN excluded.window_started_at-admin_login_attempts.window_started_at>=600 THEN 1 ELSE admin_login_attempts.attempts+1 END,
+   window_started_at=CASE WHEN excluded.window_started_at-admin_login_attempts.window_started_at>=600 THEN excluded.window_started_at ELSE admin_login_attempts.window_started_at END,
+   blocked_until=CASE WHEN (CASE WHEN excluded.window_started_at-admin_login_attempts.window_started_at>=600 THEN 1 ELSE admin_login_attempts.attempts+1 END)>=10 THEN excluded.window_started_at+600 ELSE NULL END`)
+  .bind('order:'+fingerprint,now).run();
+ const updated=await DB.prepare('SELECT blocked_until FROM admin_login_attempts WHERE ip_hash=?').bind('order:'+fingerprint).first();
+ if(updated?.blocked_until&&updated.blocked_until>now) return {limited:true,retryAfter:updated.blocked_until-now};
+ return {limited:false};
+}
 export async function onRequestGet({request,env}){
  const cfg=config(env); if(!cfg||!env.DB)return json({error:'Order storage is not configured.'},503);
  if(!await validSession(request,cfg.secret))return json({error:'Authentication required.'},401);
@@ -22,6 +43,9 @@ export async function onRequestGet({request,env}){
 export async function onRequestPost({request,env}){
  if(!originIsSame(request))return json({error:'Request origin rejected.'},403);
  if(!env.DB)return json({error:'Order storage is not configured.'},503);
+ const rate=await orderRateLimit(env.DB,request,env.ADMIN_SESSION_SECRET||'');
+ if(rate.error)return json({error:'Order protection is not configured.'},503);
+ if(rate.limited)return json({error:'Too many order attempts. Please wait before trying again.'},429,{'Retry-After':String(rate.retryAfter)});
  const length=Number(request.headers.get('Content-Length')||0);if(length>MAX_BODY)return json({error:'Order is too large.'},413);
  let body;try{const raw=await request.text();if(raw.length>MAX_BODY)return json({error:'Order is too large.'},413);body=JSON.parse(raw)}catch{return json({error:'Invalid order request.'},400)}
  const name=clean(body?.name,120),phone=clean(body?.phone,32),address=clean(body?.address,500),payment=clean(body?.payment,80),notes=clean(body?.notes,1000),itemsIn=Array.isArray(body?.items)?body.items:[];
