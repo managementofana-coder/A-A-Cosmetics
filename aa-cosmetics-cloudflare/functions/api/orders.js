@@ -74,7 +74,7 @@ export async function onRequestPost({request,env}){
  const discount=Math.round(subtotal*promoPct/100),deliveryFee=Number(delivery.fee)||0,total=subtotal-discount+deliveryFee;
  if(![discount,deliveryFee,total].every(money))return json({error:'The order total is invalid.'},400);
  const id=`AA-${crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase()}`,createdAt=new Date().toISOString();
- const itemsForOrder=built.map(({productId,...x})=>x);
+ const itemsForOrder=built.map(({productId,...x})=>({...x,productId}));
  const stmts=[env.DB.prepare(`INSERT INTO orders (id,created_at,customer_name,phone,address,payment_method,delivery_method,notes,subtotal,discount,delivery_fee,total,status,items_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'pending',?)`).bind(id,createdAt,name,phone,address,payment,delivery.label,notes,subtotal,discount,deliveryFee,total,JSON.stringify(itemsForOrder))];
  for(const item of built)stmts.push(env.DB.prepare(`INSERT INTO order_items (order_id,product_id,name,brand,variant,qty,unit_price,image) VALUES (?,?,?,?,?,?,?,?)`).bind(id,item.productId,item.name,item.brand,item.variant,item.qty,item.price,item.image));
  try{await env.DB.batch(stmts)}catch(e){const m=String(e?.message||'');if(m.includes('INSUFFICIENT_STOCK')||m.includes('PRODUCT_UNAVAILABLE'))return json({error:'Stock changed while you were checking out. Please refresh the cart and try again.'},409);return json({error:'Your order could not be saved. Please try again.'},500)}
