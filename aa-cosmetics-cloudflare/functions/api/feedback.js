@@ -29,7 +29,11 @@ export async function onRequestGet({ request, env }) {
       'SELECT id,email,rating,feedback,created_at FROM customer_feedback ORDER BY rating DESC, created_at DESC LIMIT 300'
     ).all();
     const feedback = rows.results || [];
-    return json({ feedback: isAdmin ? feedback : feedback.slice(0, 40).map(({ email, rating, feedback, created_at }) => ({ emailMasked: maskEmail(email), rating, feedback, created_at })) });
+    // Always include the masked address for the public card renderer. Admins additionally
+    // receive the full email address for support follow-up in the Admin panel.
+    return json({ feedback: isAdmin
+      ? feedback.map(({ id, email, rating, feedback, created_at }) => ({ id, email, emailMasked: maskEmail(email), rating, feedback, created_at }))
+      : feedback.slice(0, 40).map(({ email, rating, feedback, created_at }) => ({ emailMasked: maskEmail(email), rating, feedback, created_at })) });
   } catch {
     return json({ error: 'Could not load customer feedback.' }, 503);
   }
