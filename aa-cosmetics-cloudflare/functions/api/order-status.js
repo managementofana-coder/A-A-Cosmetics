@@ -14,8 +14,8 @@ export async function onRequestPost({ request, env }) {
   const result = await env.DB.prepare(`
     UPDATE orders SET status = ?, delivered_at = CASE WHEN ? = 'delivered' THEN ? ELSE delivered_at END WHERE id = ? AND (
       (status = 'pending' AND ? IN ('dispatched', 'cancelled')) OR
-      (status = 'dispatched' AND ? IN ('processing', 'cancelled')) OR
-      (status = 'processing' AND ? IN ('delivered', 'cancelled'))
+      (status = 'dispatched' AND ? = 'processing') OR
+      (status = 'processing' AND ? = 'delivered')
     )
   `).bind(status, status, new Date().toISOString(), id, status, status, status).run();
   if (!result.meta?.changes) {
