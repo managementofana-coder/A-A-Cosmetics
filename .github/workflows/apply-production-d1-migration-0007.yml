@@ -1,0 +1,108 @@
+name: Apply Production D1 Migration 0007
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type APPLY PRODUCTION D1 MIGRATION 0007 to authorize this schema change'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    if: ${{ inputs.confirmation == 'APPLY PRODUCTION D1 MIGRATION 0007' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: aa-cosmetics-cloudflare
+    steps:
+      - name: Check out production source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Read-only production preflight
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+          [[ -n "$CF_TOKEN" ]] || { echo "CLOUDFLARE_API_TOKEN secret is missing."; exit 1; }
+          API_URL="https://api.cloudflare.com/client/v4/accounts/2cab2f76749d433094fc8d3677114a4c/d1/database/19c47e15-6545-4cd3-800e-f96fd18a8787/query"
+          query() {
+            jq -nc --arg sql "$1" '{sql:$sql}' |
+              curl --fail-with-body --silent --show-error -X POST "$API_URL" \
+                -H "Authorization: Bearer $CF_TOKEN" \
+                -H "Content-Type: application/json" --data-binary @-
+          }
+          schema="$(query "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='customer_feedback') AS has_table, (SELECT COUNT(*) FROM pragma_table_info('customer_feedback') WHERE name='approved') AS has_approved")"
+          [[ "$(jq -r '.success // false' <<< "$schema")" == "true" ]] || { echo "Could not inspect Production feedback schema. No changes made."; exit 1; }
+          has_table="$(jq -r '.result[0].results[0].has_table' <<< "$schema")"
+          has_approved="$(jq -r '.result[0].results[0].has_approved' <<< "$schema")"
+          [[ "$has_approved" == "0" ]] || { echo "Migration 0007 already appears applied. Refusing to run it again."; exit 1; }
+          if [[ "$has_table" == "1" ]]; then
+            before="$(query "SELECT COUNT(*) AS feedback_count FROM customer_feedback")"
+            [[ "$(jq -r '.success // false' <<< "$before")" == "true" ]] || { echo "Could not count existing feedback. No changes made."; exit 1; }
+            jq -r '.result[0].results[0].feedback_count' <<< "$before" > /tmp/feedback-before.txt
+          else
+            echo "0" > /tmp/feedback-before.txt
+          fi
+          echo "Preflight passed. Existing feedback count recorded; no data has been changed."
+
+      - name: Apply feedback approval column
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+          cat > migration-0007.sql <<'SQL'
+          CREATE TABLE IF NOT EXISTS customer_feedback (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL,
+            rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+            feedback TEXT NOT NULL,
+            created_at TEXT NOT NULL
+          );
+          ALTER TABLE customer_feedback
+            ADD COLUMN approved INTEGER NOT NULL DEFAULT 0 CHECK (approved IN (0,1));
+          SQL
+          cat > wrangler.production.json <<'JSON'
+          {
+            "name": "aa-cosmetics-production-migration",
+            "account_id": "2cab2f76749d433094fc8d3677114a4c",
+            "compatibility_date": "2026-12-27",
+            "d1_databases": [{
+              "binding": "DB",
+              "database_name": "aa-cosmetics-db",
+              "database_id": "19c47e15-6545-4cd3-800e-f96fd18a8787"
+            }]
+          }
+          JSON
+          npx --yes wrangler@4 d1 execute aa-cosmetics-db --remote --file=migration-0007.sql --config=wrangler.production.json --yes
+
+      - name: Verify schema and preserve feedback records
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+          API_URL="https://api.cloudflare.com/client/v4/accounts/2cab2f76749d433094fc8d3677114a4c/d1/database/19c47e15-6545-4cd3-800e-f96fd18a8787/query"
+          SQL="SELECT (SELECT COUNT(*) FROM pragma_table_info('customer_feedback') WHERE name='approved') AS has_approved, (SELECT COUNT(*) FROM customer_feedback) AS feedback_count, (SELECT COUNT(*) FROM pragma_foreign_key_check) AS fk_violations"
+          jq -nc --arg sql "$SQL" '{sql:$sql}' |
+            curl --fail-with-body --silent --show-error -X POST "$API_URL" \
+              -H "Authorization: Bearer $CF_TOKEN" \
+              -H "Content-Type: application/json" --data-binary @- > /tmp/verify.json
+          [[ "$(jq -r '.success // false' /tmp/verify.json)" == "true" ]] || { echo "Post-migration verification query failed."; exit 1; }
+          row="$(jq -c '.result[0].results[0]' /tmp/verify.json)"
+          echo "$row" | jq '.'
+          [[ "$(jq -r '.has_approved' <<< "$row")" == "1" ]]
+          [[ "$(jq -r '.feedback_count' <<< "$row")" == "$(cat /tmp/feedback-before.txt)" ]]
+          [[ "$(jq -r '.fk_violations' <<< "$row")" == "0" ]]
+          echo "Migration 0007 applied; feedback rows preserved; foreign-key check passed."
