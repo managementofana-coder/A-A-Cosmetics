@@ -87,6 +87,7 @@ jobs:
           cat > wrangler.production.json <<'JSON'
           {
             "name": "aa-cosmetics-production-migration",
+            "account_id": "2cab2f76749d433094fc8d3677114a4c",
             "compatibility_date": "2026-12-27",
             "d1_databases": [
               {
