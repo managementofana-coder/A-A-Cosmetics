@@ -1,0 +1,68 @@
+name: Inspect Production D1 Schema
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type INSPECT PRODUCTION D1 to confirm a read-only inspection'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    if: ${{ inputs.confirmation == 'INSPECT PRODUCTION D1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run read-only Production schema queries
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+          if [[ -z "$CF_TOKEN" ]]; then
+            echo "CLOUDFLARE_API_TOKEN repository secret is missing."
+            exit 1
+          fi
+
+          ACCOUNT_ID="2cab2f76749d433094fc8d3677114a4c"
+          DATABASE_ID="19c47e15-6545-4cd3-800e-f96fd18a8787"
+          API_URL="https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/d1/database/${DATABASE_ID}/query"
+          mkdir -p production-schema
+
+          run_query() {
+            local name="$1"
+            local sql="$2"
+            local response
+            response="$(jq -nc --arg sql "$sql" '{sql:$sql}' | curl --fail-with-body --silent --show-error \
+              -X POST "$API_URL" \
+              -H "Authorization: Bearer $CF_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data-binary @-)"
+            if [[ "$(jq -r '.success // false' <<< "$response")" != "true" ]]; then
+              echo "Query failed: $name"
+              jq -c '.errors // []' <<< "$response"
+              exit 1
+            fi
+            jq '.' <<< "$response" > "production-schema/${name}.json"
+          }
+
+          run_query "tables-and-triggers" "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table','trigger') ORDER BY type, name"
+          run_query "orders-columns" "PRAGMA table_info(orders)"
+          run_query "order-items-columns" "PRAGMA table_info(order_items)"
+          run_query "catalog-products-columns" "PRAGMA table_info(catalog_products)"
+          run_query "store-settings-columns" "PRAGMA table_info(store_settings)"
+          run_query "row-counts" "SELECT (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM order_items) AS order_items, (SELECT COUNT(*) FROM catalog_products) AS catalog_products, (SELECT COUNT(*) FROM store_settings) AS store_settings, (SELECT COUNT(*) FROM admin_login_attempts) AS admin_login_attempts"
+
+          echo "Read-only schema inspection completed."
+      - name: Upload schema report
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-d1-schema-report
+          path: production-schema/
+          if-no-files-found: error
+          retention-days: 7
