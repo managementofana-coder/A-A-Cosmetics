@@ -13,7 +13,8 @@ async function ensureTable(DB) {
       email TEXT NOT NULL,
       rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
       feedback TEXT NOT NULL,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      approved INTEGER NOT NULL DEFAULT 0 CHECK (approved IN (0,1))
     )
   `).run();
   await DB.prepare('CREATE INDEX IF NOT EXISTS idx_customer_feedback_rating_date ON customer_feedback(rating DESC, created_at DESC)').run();
@@ -26,14 +27,16 @@ export async function onRequestGet({ request, env }) {
     const cfg = config(env);
     const isAdmin = !!cfg && await validSession(request, cfg.secret);
     const rows = await env.DB.prepare(
-      'SELECT id,email,rating,feedback,created_at FROM customer_feedback ORDER BY rating DESC, created_at DESC LIMIT 300'
+      isAdmin
+        ? 'SELECT id,email,rating,feedback,created_at,approved FROM customer_feedback ORDER BY created_at DESC LIMIT 300'
+        : 'SELECT id,email,rating,feedback,created_at,approved FROM customer_feedback WHERE approved=1 ORDER BY rating DESC, created_at DESC LIMIT 40'
     ).all();
     const feedback = rows.results || [];
     // Always include the masked address for the public card renderer. Admins additionally
     // receive the full email address for support follow-up in the Admin panel.
     return json({ feedback: isAdmin
-      ? feedback.map(({ id, email, rating, feedback, created_at }) => ({ id, email, emailMasked: maskEmail(email), rating, feedback, created_at }))
-      : feedback.slice(0, 40).map(({ email, rating, feedback, created_at }) => ({ emailMasked: maskEmail(email), rating, feedback, created_at })) });
+      ? feedback.map(({ id, email, rating, feedback, created_at, approved }) => ({ id, email, emailMasked: maskEmail(email), rating, feedback, created_at, approved: Number(approved) === 1 }))
+      : feedback.map(({ email, rating, feedback, created_at }) => ({ emailMasked: maskEmail(email), rating, feedback, created_at })) });
   } catch {
     return json({ error: 'Could not load customer feedback.' }, 503);
   }
@@ -69,9 +72,28 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare(
       'INSERT INTO customer_feedback (id,email,rating,feedback,created_at) VALUES (?,?,?,?,?)'
     ).bind(id, email, rating, feedback, createdAt).run();
-    return json({ submitted: true, message: 'Thank you for sharing your feedback.' }, 201);
+    return json({ submitted: true, message: 'Thank you! Your feedback has been received and will appear after our team reviews it.' }, 201);
   } catch {
     return json({ error: 'Your feedback could not be saved. Please try again.' }, 503);
+  }
+}
+
+export async function onRequestPatch({ request, env }) {
+  const cfg = config(env);
+  if (!cfg || !env.DB) return json({ error: 'Feedback management is not configured.' }, 503);
+  if (!originIsSame(request)) return json({ error: 'Request origin rejected.' }, 403);
+  if (!await validSession(request, cfg.secret)) return json({ error: 'Authentication required.' }, 401);
+  const url = new URL(request.url);
+  const id = url.searchParams.get('id') || '';
+  const approved = url.searchParams.get('approved');
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !['0', '1'].includes(approved)) return json({ error: 'Choose a valid feedback entry and publication status.' }, 400);
+  try {
+    await ensureTable(env.DB);
+    const result = await env.DB.prepare('UPDATE customer_feedback SET approved=? WHERE id=?').bind(Number(approved), id).run();
+    if (!(result.meta?.changes > 0)) return json({ error: 'This feedback entry was not found.' }, 404);
+    return json({ updated: true, approved: approved === '1' });
+  } catch {
+    return json({ error: 'Could not update this feedback entry.' }, 503);
   }
 }
 
