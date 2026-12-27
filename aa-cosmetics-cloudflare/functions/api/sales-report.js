@@ -60,7 +60,7 @@ export async function onRequestGet({ request, env }) {
       JOIN order_items oi ON oi.order_id=a.order_id AND oi.product_id=a.product_id AND oi.variant=a.variant
       ${itemWhere.replace(/o\.created_at/g, 'o.created_at')}
       ORDER BY a.created_at ASC`).bind(...params).all(),
-    env.DB.prepare('SELECT id,data_json,stock_qty,is_active,cost_price FROM catalog_products ORDER BY id').all()
+    env.DB.prepare('SELECT id,data_json,stock_qty,is_active,cost_price FROM catalog_products WHERE is_archived = 0 ORDER BY id').all()
   ]);
 
   const adjustmentRows = ar.results || [];
