@@ -1,0 +1,103 @@
+name: Encrypted Production D1 Backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type BACKUP PRODUCTION D1 to confirm the export'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    if: ${{ inputs.confirmation == 'BACKUP PRODUCTION D1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Validate required secrets
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.D1_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CF_TOKEN" || -z "$BACKUP_PASSPHRASE" ]]; then
+            echo "Required repository secrets are missing."
+            exit 1
+          fi
+
+      - name: Export Production D1 and encrypt the dump
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.D1_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          set +x
+
+          ACCOUNT_ID="2cab2f76749d433094fc8d3677114a4c"
+          DATABASE_ID="19c47e15-6545-4cd3-800e-f96fd18a8787"
+          API_URL="https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/d1/database/${DATABASE_ID}/export"
+
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gnupg jq
+
+          response="$(curl --fail-with-body --silent --show-error \
+            -X POST "$API_URL" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"output_format":"polling","dump_options":{"compatibility":"d1"}}')"
+
+          success="$(jq -r '.success // false' <<< "$response")"
+          [[ "$success" == "true" ]] || { echo "Cloudflare did not start the export."; jq -c '.errors // []' <<< "$response"; exit 1; }
+
+          status="$(jq -r '.result.status // "unknown"' <<< "$response")"
+          bookmark="$(jq -r '.result.at_bookmark // empty' <<< "$response")"
+          signed_url="$(jq -r '.result.result.signed_url // empty' <<< "$response")"
+
+          for attempt in $(seq 1 120); do
+            if [[ "$status" == "complete" ]]; then
+              break
+            fi
+            if [[ "$status" == "error" || -z "$bookmark" ]]; then
+              echo "Cloudflare export failed or returned no polling bookmark."
+              exit 1
+            fi
+            sleep 10
+            response="$(curl --fail-with-body --silent --show-error \
+              -X POST "$API_URL" \
+              -H "Authorization: Bearer $CF_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data "$(jq -nc --arg bookmark "$bookmark" '{output_format:"polling",current_bookmark:$bookmark,dump_options:{compatibility:"d1"}}')")"
+            success="$(jq -r '.success // false' <<< "$response")"
+            [[ "$success" == "true" ]] || { echo "Cloudflare export polling failed."; jq -c '.errors // []' <<< "$response"; exit 1; }
+            status="$(jq -r '.result.status // "unknown"' <<< "$response")"
+            signed_url="$(jq -r '.result.result.signed_url // empty' <<< "$response")"
+          done
+
+          [[ "$status" == "complete" && -n "$signed_url" ]] || {
+            echo "Export did not complete within the allowed time."
+            exit 1
+          }
+
+          curl --fail --location --silent --show-error "$signed_url" --output production-d1.sql
+          test -s production-d1.sql
+
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output production-d1.sql.gpg production-d1.sql
+
+          test -s production-d1.sql.gpg
+          rm -f production-d1.sql
+          echo "Encrypted database export is ready."
+
+      - name: Store encrypted backup (7 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-d1-encrypted-backup
+          path: production-d1.sql.gpg
+          if-no-files-found: error
+          retention-days: 7
