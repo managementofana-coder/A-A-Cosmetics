@@ -20,8 +20,10 @@ jobs:
       run:
         working-directory: aa-cosmetics-cloudflare
     steps:
-      - name: Check out migration files
+      - name: Check out migration files from the reviewed feature branch
         uses: actions/checkout@v4
+        with:
+          ref: feature/product-returns-damage
 
       - name: Preflight Production database (read-only)
         shell: bash
