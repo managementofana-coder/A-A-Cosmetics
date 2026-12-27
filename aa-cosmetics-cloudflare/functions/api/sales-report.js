@@ -14,13 +14,28 @@ export async function onRequestGet({ request, env }) {
     return json({ error: 'Choose a valid date range.' }, 400);
   }
 
-  const clauses = [], params = [];
-  if (start) { clauses.push('created_at >= ?'); params.push(start + 'T00:00:00.000Z'); }
-  if (end) { clauses.push('created_at <= ?'); params.push(end + 'T23:59:59.999Z'); }
-  const where = clauses.length ? 'WHERE ' + clauses.join(' AND ') : '';
+  // Date inputs are Sri Lanka calendar dates (UTC+05:30), not UTC dates.
+  const createdClauses = [], deliveredClauses = [], createdParams = [], deliveredParams = [];
+  if (start) {
+    const boundary = new Date(`${start}T00:00:00+05:30`).toISOString();
+    createdClauses.push('created_at >= ?'); createdParams.push(boundary);
+    deliveredClauses.push('delivered_at >= ?'); deliveredParams.push(boundary);
+  }
+  if (end) {
+    const boundary = new Date(`${end}T23:59:59.999+05:30`).toISOString();
+    createdClauses.push('created_at <= ?'); createdParams.push(boundary);
+    deliveredClauses.push('delivered_at <= ?'); deliveredParams.push(boundary);
+  }
+  const createdFilter = createdClauses.join(' AND ');
+  const deliveredFilter = deliveredClauses.join(' AND ');
+  // Delivered sales are grouped by delivery date; open/cancelled orders by creation date.
+  const orderWhere = createdClauses.length
+    ? `WHERE ((status = 'delivered' AND ${deliveredFilter}) OR (status <> 'delivered' AND ${createdFilter}))`
+    : '';
+  const orderParams = [...deliveredParams, ...createdParams];
   const orderResult = await env.DB.prepare(
-    `SELECT id,created_at,status,subtotal,discount,delivery_fee,total FROM orders ${where} ORDER BY created_at ASC`
-  ).bind(...params).all();
+    `SELECT id,created_at,delivered_at,status,subtotal,discount,delivery_fee,total FROM orders ${orderWhere} ORDER BY COALESCE(delivered_at,created_at) ASC`
+  ).bind(...orderParams).all();
   const orders = orderResult.results || [];
 
   const summary = {
@@ -46,20 +61,20 @@ export async function onRequestGet({ request, env }) {
     } else if (o.status === 'cancelled') summary.cancelledOrders++;
   }
 
-  const itemWhere = clauses.length
-    ? 'WHERE ' + clauses.map(x => x.replace(/created_at/g, 'o.created_at')).join(' AND ')
+  const deliveredItemWhere = deliveredClauses.length
+    ? 'WHERE ' + deliveredClauses.map(x => x.replace(/delivered_at/g, 'o.delivered_at')).join(' AND ')
     : '';
   const [ir, ar, sr] = await Promise.all([
     env.DB.prepare(`SELECT oi.order_id,oi.product_id,oi.name,oi.brand,oi.variant,oi.qty,
-      oi.unit_price,oi.unit_cost,oi.unit_cost_known,oi.unit_refund_price,o.status
-      FROM order_items oi JOIN orders o ON o.id=oi.order_id ${itemWhere}`).bind(...params).all(),
+      oi.unit_price,oi.unit_cost,oi.unit_cost_known,oi.unit_refund_price,o.status,o.delivered_at
+      FROM order_items oi JOIN orders o ON o.id=oi.order_id ${deliveredItemWhere}`).bind(...deliveredParams).all(),
     env.DB.prepare(`SELECT a.id,a.order_id,a.product_id,a.variant,a.kind,a.qty,a.refund_amount,
-      a.cost_loss,a.created_at,a.note,oi.name,oi.brand,o.created_at AS order_created_at
+      a.cost_loss,a.created_at,a.note,oi.name,oi.brand,o.created_at AS order_created_at,o.delivered_at
       FROM order_item_adjustments a
       JOIN orders o ON o.id=a.order_id
       JOIN order_items oi ON oi.order_id=a.order_id AND oi.product_id=a.product_id AND oi.variant=a.variant
-      ${itemWhere.replace(/o\.created_at/g, 'o.created_at')}
-      ORDER BY a.created_at ASC`).bind(...params).all(),
+      ${deliveredItemWhere}
+      ORDER BY a.created_at ASC`).bind(...deliveredParams).all(),
     env.DB.prepare('SELECT id,data_json,stock_qty,is_active,cost_price FROM catalog_products WHERE is_archived = 0 ORDER BY id').all()
   ]);
 
@@ -128,7 +143,7 @@ export async function onRequestGet({ request, env }) {
   });
 
   const orderRows = orders.map(o => ({
-    orderId: o.id, date: o.created_at, status: o.status, subtotal: n(o.subtotal),
+    orderId: o.id, date: o.created_at, deliveredAt: o.delivered_at || null, status: o.status, subtotal: n(o.subtotal),
     discounts: n(o.discount), deliveryFees: n(o.delivery_fee), orderTotal: n(o.total)
   }));
   return json({
