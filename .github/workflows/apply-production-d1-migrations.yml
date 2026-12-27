@@ -1,0 +1,136 @@
+name: Apply Production D1 Migrations 0004-0006
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type APPLY PRODUCTION D1 MIGRATIONS 0004-0006 to authorize the database changes'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    if: ${{ inputs.confirmation == 'APPLY PRODUCTION D1 MIGRATIONS 0004-0006' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: aa-cosmetics-cloudflare
+    steps:
+      - name: Check out migration files
+        uses: actions/checkout@v4
+
+      - name: Preflight Production database (read-only)
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+          [[ -n "$CF_TOKEN" ]] || { echo "CLOUDFLARE_API_TOKEN secret is missing."; exit 1; }
+
+          API_URL="https://api.cloudflare.com/client/v4/accounts/2cab2f76749d433094fc8d3677114a4c/d1/database/19c47e15-6545-4cd3-800e-f96fd18a8787/query"
+          query() {
+            jq -nc --arg sql "$1" '{sql:$sql}' |
+              curl --fail-with-body --silent --show-error -X POST "$API_URL" \
+                -H "Authorization: Bearer $CF_TOKEN" \
+                -H "Content-Type: application/json" --data-binary @-
+          }
+
+          schema="$(query "SELECT (SELECT sql FROM sqlite_master WHERE type='table' AND name='orders') AS orders_sql, (SELECT COUNT(*) FROM pragma_table_info('orders') WHERE name='delivered_at') AS has_delivered_at, (SELECT COUNT(*) FROM pragma_table_info('order_items') WHERE name='unit_cost') AS has_unit_cost, (SELECT COUNT(*) FROM pragma_table_info('catalog_products') WHERE name='cost_price') AS has_cost_price, (SELECT COUNT(*) FROM pragma_table_info('catalog_products') WHERE name='is_archived') AS has_is_archived, (SELECT COUNT(*) FROM pragma_table_info('orders') WHERE name='status') AS has_status")"
+          [[ "$(jq -r '.success // false' <<< "$schema")" == "true" ]] || { echo "Could not read Production schema."; exit 1; }
+
+          orders_sql="$(jq -r '.result[0].results[0].orders_sql // empty' <<< "$schema")"
+          [[ "$orders_sql" == *"'pending'"* && "$orders_sql" == *"'delivered'"* && "$orders_sql" == *"'cancelled'"* ]] || {
+            echo "Production orders status constraint is not the expected original schema. No changes were made."
+            exit 1
+          }
+          [[ "$orders_sql" != *"'dispatched'"* && "$orders_sql" != *"'processing'"* ]] || {
+            echo "Migration 0004 appears already applied or schema differs. Refusing to run again."
+            exit 1
+          }
+          for col in has_delivered_at has_unit_cost has_cost_price; do
+            [[ "$(jq -r --arg c "$col" '.result[0].results[0][$c]' <<< "$schema")" == "0" ]] || {
+              echo "A later migration column already exists ($col). Refusing to rerun migrations."
+              exit 1
+            }
+          done
+          [[ "$(jq -r '.result[0].results[0].has_is_archived' <<< "$schema")" == "1" ]] || {
+            echo "Production is missing the expected archive migration. No changes were made."
+            exit 1
+          }
+
+          checks="$(query "SELECT (SELECT COUNT(*) FROM orders) AS orders_count, (SELECT COUNT(*) FROM order_items) AS items_count, (SELECT COUNT(*) FROM catalog_products) AS products_count, (SELECT COALESCE(SUM(stock_qty),0) FROM catalog_products) AS stock_total, (SELECT COALESCE(SUM(total),0) FROM orders) AS order_total, (SELECT COUNT(*) FROM catalog_products WHERE json_valid(data_json)=0) AS invalid_product_json, (SELECT COUNT(*) FROM pragma_foreign_key_check) AS fk_violations")"
+          [[ "$(jq -r '.success // false' <<< "$checks")" == "true" ]] || { echo "Preflight data checks failed."; exit 1; }
+          invalid="$(jq -r '.result[0].results[0].invalid_product_json' <<< "$checks")"
+          fk="$(jq -r '.result[0].results[0].fk_violations' <<< "$checks")"
+          [[ "$invalid" == "0" && "$fk" == "0" ]] || {
+            echo "Invalid product JSON or foreign-key violations found. No changes were made."
+            exit 1
+          }
+
+          jq -n --argjson counts "$(jq -c '.result[0].results[0]' <<< "$checks")" '$counts' > /tmp/prod-before.json
+          echo "Preflight passed. Existing Production rows and stock totals recorded."
+
+      - name: Apply migrations 0004, 0005 and 0006 in order
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+          cat > wrangler.production.json <<'JSON'
+          {
+            "name": "aa-cosmetics-production-migration",
+            "compatibility_date": "2026-12-27",
+            "d1_databases": [
+              {
+                "binding": "DB",
+                "database_name": "aa-cosmetics-db",
+                "database_id": "19c47e15-6545-4cd3-800e-f96fd18a8787"
+              }
+            ]
+          }
+          JSON
+
+          npx --yes wrangler@4 d1 execute aa-cosmetics-db --remote --file=migrations/0004_allow_dispatched_order_status.sql --config=wrangler.production.json --yes
+          npx --yes wrangler@4 d1 execute aa-cosmetics-db --remote --file=migrations/0005_product_returns_and_damage.sql --config=wrangler.production.json --yes
+          npx --yes wrangler@4 d1 execute aa-cosmetics-db --remote --file=migrations/0006_private_supplier_costs.sql --config=wrangler.production.json --yes
+
+      - name: Verify Production after migrations
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+          API_URL="https://api.cloudflare.com/client/v4/accounts/2cab2f76749d433094fc8d3677114a4c/d1/database/19c47e15-6545-4cd3-800e-f96fd18a8787/query"
+          query() {
+            jq -nc --arg sql "$1" '{sql:$sql}' |
+              curl --fail-with-body --silent --show-error -X POST "$API_URL" \
+                -H "Authorization: Bearer $CF_TOKEN" \
+                -H "Content-Type: application/json" --data-binary @-
+          }
+
+          verify="$(query "SELECT (SELECT COUNT(*) FROM orders) AS orders_count, (SELECT COUNT(*) FROM order_items) AS items_count, (SELECT COUNT(*) FROM catalog_products) AS products_count, (SELECT COALESCE(SUM(stock_qty),0) FROM catalog_products) AS stock_total, (SELECT COALESCE(SUM(total),0) FROM orders) AS order_total, (SELECT COUNT(*) FROM pragma_table_info('orders') WHERE name='delivered_at') AS has_delivered_at, (SELECT COUNT(*) FROM pragma_table_info('order_items') WHERE name IN ('unit_cost','unit_refund_price','unit_cost_known')) AS cost_columns, (SELECT COUNT(*) FROM pragma_table_info('catalog_products') WHERE name='cost_price') AS has_cost_price, (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='order_item_adjustments') AS has_adjustments_table, (SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name='order_item_adjustment_guard') AS has_adjustment_guard, (SELECT COUNT(*) FROM pragma_foreign_key_check) AS fk_violations")"
+          [[ "$(jq -r '.success // false' <<< "$verify")" == "true" ]] || { echo "Post-migration verification query failed."; exit 1; }
+          row="$(jq -c '.result[0].results[0]' <<< "$verify")"
+          echo "$row" | jq '.'
+          [[ "$(jq -r '.has_delivered_at' <<< "$row")" == "1" ]]
+          [[ "$(jq -r '.cost_columns' <<< "$row")" == "3" ]]
+          [[ "$(jq -r '.has_cost_price' <<< "$row")" == "1" ]]
+          [[ "$(jq -r '.has_adjustments_table' <<< "$row")" == "1" ]]
+          [[ "$(jq -r '.has_adjustment_guard' <<< "$row")" == "1" ]]
+          [[ "$(jq -r '.fk_violations' <<< "$row")" == "0" ]]
+
+          before="$(cat /tmp/prod-before.json)"
+          for key in orders_count items_count products_count stock_total order_total; do
+            [[ "$(jq -r --arg k "$key" '.[$k]' <<< "$row")" == "$(jq -r --arg k "$key" '.[$k]' <<< "$before")" ]] || {
+              echo "Preservation check failed for $key. Review the Production database before proceeding."
+              exit 1
+            }
+          done
+          echo "All migrations applied and Production data-preservation checks passed."
