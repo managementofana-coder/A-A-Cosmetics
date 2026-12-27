@@ -19,12 +19,12 @@ export async function onRequestGet({ request, env }) {
   if (start) {
     const boundary = new Date(`${start}T00:00:00+05:30`).toISOString();
     createdClauses.push('created_at >= ?'); createdParams.push(boundary);
-    deliveredClauses.push('delivered_at >= ?'); deliveredParams.push(boundary);
+    deliveredClauses.push('COALESCE(delivered_at, created_at) >= ?'); deliveredParams.push(boundary);
   }
   if (end) {
     const boundary = new Date(`${end}T23:59:59.999+05:30`).toISOString();
     createdClauses.push('created_at <= ?'); createdParams.push(boundary);
-    deliveredClauses.push('delivered_at <= ?'); deliveredParams.push(boundary);
+    deliveredClauses.push('COALESCE(delivered_at, created_at) <= ?'); deliveredParams.push(boundary);
   }
   const createdFilter = createdClauses.join(' AND ');
   const deliveredFilter = deliveredClauses.join(' AND ');
@@ -62,7 +62,7 @@ export async function onRequestGet({ request, env }) {
   }
 
   const deliveredItemWhere = deliveredClauses.length
-    ? 'WHERE ' + deliveredClauses.map(x => x.replace(/delivered_at/g, 'o.delivered_at')).join(' AND ')
+    ? 'WHERE ' + deliveredClauses.map(x => x.replace(/COALESCE\(delivered_at, created_at\)/g, 'COALESCE(o.delivered_at, o.created_at)')).join(' AND ')
     : '';
   const [ir, ar, sr] = await Promise.all([
     env.DB.prepare(`SELECT oi.order_id,oi.product_id,oi.name,oi.brand,oi.variant,oi.qty,
