@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Read order statuses, line items and adjustments
+      - name: Read order statuses, line items, adjustments and affected stock
         shell: bash
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -52,6 +52,7 @@ jobs:
           run_query "order-items" "SELECT * FROM order_items ORDER BY order_id, product_id, variant"
           run_query "order-adjustments" "SELECT * FROM order_item_adjustments ORDER BY order_id, product_id, variant"
           run_query "order-and-adjustment-counts" "SELECT (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM order_items) AS order_items, (SELECT COUNT(*) FROM order_item_adjustments) AS order_item_adjustments"
+          run_query "affected-product-stock" "SELECT id, stock_qty, is_active, is_archived, data_json FROM catalog_products WHERE id IN ('prod-1797906244323','sk-2') ORDER BY id"
 
           echo "Read-only order reconciliation report completed. No database rows were changed."
 
