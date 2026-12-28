@@ -1,0 +1,64 @@
+name: Read-Only Production Order Reconciliation
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type REVIEW PRODUCTION ORDERS to confirm a read-only review'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    if: ${{ inputs.confirmation == 'REVIEW PRODUCTION ORDERS' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read order statuses, line items and adjustments
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+          [[ -n "$CF_TOKEN" ]] || { echo "CLOUDFLARE_API_TOKEN repository secret is missing."; exit 1; }
+
+          ACCOUNT_ID="2cab2f76749d433094fc8d3677114a4c"
+          DATABASE_ID="19c47e15-6545-4cd3-800e-f96fd18a8787"
+          API_URL="https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/d1/database/${DATABASE_ID}/query"
+          mkdir -p production-order-review
+
+          run_query() {
+            local name="$1"
+            local sql="$2"
+            local response
+            response="$(jq -nc --arg sql "$sql" '{sql:$sql}' | curl --fail-with-body --silent --show-error \
+              -X POST "$API_URL" \
+              -H "Authorization: Bearer $CF_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data-binary @-)"
+            if [[ "$(jq -r '.success // false' <<< "$response")" != "true" ]]; then
+              echo "Query failed: $name"
+              jq -c '.errors // []' <<< "$response"
+              exit 1
+            fi
+            jq '.' <<< "$response" > "production-order-review/${name}.json"
+          }
+
+          run_query "order-statuses" "SELECT id, status, total, created_at FROM orders ORDER BY created_at, id"
+          run_query "order-items" "SELECT * FROM order_items ORDER BY order_id, product_id, variant"
+          run_query "order-adjustments" "SELECT * FROM order_item_adjustments ORDER BY order_id, product_id, variant"
+          run_query "order-and-adjustment-counts" "SELECT (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM order_items) AS order_items, (SELECT COUNT(*) FROM order_item_adjustments) AS order_item_adjustments"
+
+          echo "Read-only order reconciliation report completed. No database rows were changed."
+
+      - name: Upload reconciliation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-order-reconciliation-report
+          path: production-order-review/
+          if-no-files-found: error
+          retention-days: 7
