@@ -1116,6 +1116,57 @@ input:focus,textarea:focus,select:focus{
  #view [data-home-track]>article{flex-basis:46%!important;width:46%!important}
 }
 
+
+/* Collection product cards: compact, readable mobile purchase controls */
+@media(max-width:639px){
+ #view .category-product-grid{gap:12px!important;align-items:stretch!important}
+ #view .category-product-grid>article{
+  min-width:0!important;width:100%!important;max-width:100%!important;
+  padding:10px!important;gap:10px!important;border-radius:17px!important;
+  display:flex!important;flex-direction:column!important;justify-content:space-between!important;
+ }
+ #view .category-product-grid>article>div:first-child{min-width:0!important;gap:9px!important}
+ #view .category-product-grid>article a.relative{
+  width:100%!important;aspect-ratio:1/1!important;border-radius:12px!important;
+ }
+ #view .category-product-grid>article a.relative img{width:100%!important;height:100%!important;object-fit:cover!important}
+ #view .category-product-grid>article a.font-headline{
+  font-size:14px!important;line-height:1.22!important;min-height:2.45em!important;
+  overflow-wrap:anywhere!important;
+ }
+ #view .category-product-grid>article p{
+  font-size:11px!important;line-height:1.4!important;min-height:2.8em!important;
+ }
+ #view .category-product-grid>article>div:last-child{
+  gap:9px!important;padding-top:9px!important;min-width:0!important;
+ }
+ #view .category-product-grid>article>div:last-child>div:first-child{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  gap:3px!important;min-width:0!important;
+ }
+ #view .category-product-grid>article>div:last-child>div:first-child>div{
+  display:flex!important;align-items:baseline!important;gap:6px!important;flex-wrap:wrap!important;
+ }
+ #view .category-product-grid>article>div:last-child>div:last-child{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:center!important;gap:7px!important;width:100%!important;
+ }
+ #view .category-product-grid>article>div:last-child>div:last-child>a,
+ #view .category-product-grid>article>div:last-child>div:last-child>button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;min-height:38px!important;height:auto!important;
+  flex:initial!important;padding:8px 5px!important;border-radius:999px!important;
+  white-space:nowrap!important;word-break:keep-all!important;overflow:hidden!important;
+  font-size:9px!important;line-height:1.1!important;letter-spacing:.015em!important;
+ }
+ #view .category-product-grid>article>div:last-child>div:last-child>button .material-symbols-outlined{
+  display:none!important;
+ }
+ #view .category-product-grid>article>div:last-child>div:last-child>button span{
+  display:inline!important;white-space:nowrap!important;font-size:9px!important;
+ }
+}
+
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TV72XZ83L9"></script>
 <script>
@@ -1325,7 +1376,7 @@ function viewCat(c){
  return `<section class="py-gutter-xl bg-light-surface-container-low border-b border-light-outline-variant/60"><div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-md">
  <div class="flex flex-wrap items-center justify-between gap-gutter-md"><nav aria-label="Breadcrumb" class="flex items-center gap-2 text-label-sm text-light-on-surface-variant"><a href="#/" class="hover:text-light-primary">Home</a>${ICON('chevron_right','!text-[14px]')}<span class="text-light-on-surface">${esc(T[c+'Ey'])}</span></nav><a href="#/" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-full border border-light-outline-variant bg-light-surface-bright text-label-sm hover:bg-light-secondary-container">${ICON('arrow_back','!text-[14px]')}<span>Back to Storefront</span></a></div>
  <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md pt-gutter-xs"><div class="flex flex-col gap-gutter-xs max-w-2xl">${eyebrow(T[c+'Ey'])}<h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-balance">${esc(T[c+'H'])}</h1><div class="cat-desc-wrap"><p class="text-body-lg text-light-on-surface-variant">${esc(T[c+'D'])}</p><button type="button" class="cat-desc-toggle md:hidden" onclick="toggleCatDesc(this)" aria-expanded="false">View more <span aria-hidden="true">⌄</span></button></div></div><span class="inline-flex px-gutter-md py-2 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm shrink-0">${items.length} ${items.length===1?'Product':'Products'}</span></div></div></section>
- <section class="py-8 sm:py-section"><div class="max-w-7xl mx-auto px-3 sm:px-gutter-lg lg:px-gutter-xl"><div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-gutter-md items-stretch">${items.length?items.map(catCard).join(''):`<div class="col-span-full text-center p-section bg-light-surface-container-low rounded-xl border border-light-outline-variant/60 flex flex-col items-center gap-gutter-md">${ICON('inventory_2','!text-[36px] text-light-primary')}<h2 class="font-headline text-headline-md">No products found in this category</h2><a href="#/" class="${PRI}px-gutter-lg py-2.5 text-label-lg">Return to Storefront</a></div>`}</div></div></section>`;
+ <section class="py-8 sm:py-section"><div class="max-w-7xl mx-auto px-3 sm:px-gutter-lg lg:px-gutter-xl"><div class="category-product-grid grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-gutter-md items-stretch">${items.length?items.map(catCard).join(''):`<div class="col-span-full text-center p-section bg-light-surface-container-low rounded-xl border border-light-outline-variant/60 flex flex-col items-center gap-gutter-md">${ICON('inventory_2','!text-[36px] text-light-primary')}<h2 class="font-headline text-headline-md">No products found in this category</h2><a href="#/" class="${PRI}px-gutter-lg py-2.5 text-label-lg">Return to Storefront</a></div>`}</div></div></section>`;
 }
 
 /* ----- Product detail ----- */
