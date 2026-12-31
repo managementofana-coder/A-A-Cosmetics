@@ -1356,7 +1356,7 @@ addEventListener('scroll',sdown,{passive:true});
 
 /* ===== ROUTER ===== */
 function setupInfoSwipe(){
- const groups=[['our-promise','.grid'],['reviews','.grid'],['delivery-payment','.grid']];
+ const groups=[['our-promise','.grid'],['reviews','.grid']];
  groups.forEach(([id,selector])=>{const section=document.getElementById(id),track=section?.querySelector(selector);if(!track||track.dataset.swipeReady)return;track.dataset.swipeReady='1';track.classList.add('detail-swipe-track');const hint=document.createElement('p');hint.className='detail-swipe-hint';hint.textContent='Swipe right to see more';track.parentNode.insertBefore(hint,track);});
 }
 const slugify=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'product';
