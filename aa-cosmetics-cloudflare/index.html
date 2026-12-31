@@ -1035,6 +1035,32 @@ input:focus,textarea:focus,select:focus{
  }
 }
 
+
+/* Related products: compact luxury cards with smooth native touch scrolling */
+#rviewport{
+ -webkit-overflow-scrolling:touch;scroll-behavior:smooth;
+ scrollbar-width:none;overscroll-behavior-x:contain;
+ touch-action:pan-x pan-y;cursor:grab;
+}
+#rviewport::-webkit-scrollbar{display:none}
+#rg{width:max-content;min-width:100%;align-items:stretch}
+#rg>a{
+ box-sizing:border-box;min-width:0;overflow:hidden;
+ border-radius:22px!important;
+ background:#FFFCF8!important;
+ border:1px solid #E5D5CE!important;
+ box-shadow:0 8px 24px rgba(64,35,49,.07)!important;
+}
+#rg>a>div:first-child{flex:none;border-radius:14px!important}
+#rg>a img{width:100%;height:100%;object-fit:cover;display:block}
+#rg>a h3{overflow-wrap:anywhere;word-break:normal}
+@media(max-width:639px){
+ #rviewport{margin-inline:-2px;padding:2px 2px 14px}
+ #rg>a{width:min(78vw,300px)!important}
+}
+@media(min-width:640px) and (max-width:1023px){#rg>a{width:260px!important}}
+@media(min-width:1024px){#rg>a{width:250px!important}}
+
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TV72XZ83L9"></script>
 <script>
@@ -1266,8 +1292,8 @@ function viewProduct(id){
    <button data-a="dadd" ${ok?'':'disabled'} class="flex-1 min-w-[220px] h-12 ${PRI}gap-gutter-sm px-gutter-xl text-label-lg uppercase tracking-wider ${ok?'':'opacity-40 cursor-not-allowed'}">${ICON('add_shopping_cart')}<span>${ok?'Add to Cart':'Out of Stock'}</span></button></div>
   <div class="rounded-xl border border-light-outline-variant/60 bg-light-surface-bright p-gutter-lg md:p-gutter-xl shadow-sm flex flex-col gap-gutter-sm"><div class="flex items-center gap-gutter-xs">${ICON('auto_awesome','text-light-primary !text-[22px]')}<h2 class="font-headline text-title-lg">Product Details</h2></div><div class="h-1 w-12 rounded-full bg-light-primary/60"></div>${descriptionMarkup(p.long||p.desc)}${(p.hl||[]).length?`<div class="mt-gutter-md pt-gutter-md border-t border-light-outline-variant/50"><h3 class="font-headline text-title-md mb-gutter-sm">Good to Know</h3><ul class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">${(p.hl||[]).map(h=>`<li class="flex items-start gap-gutter-xs text-body-sm text-light-on-surface-variant">${ICON('check_circle','text-light-primary mt-0.5')}<span>${esc(h)}</span></li>`).join('')}</ul></div>`:''}</div>
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm text-label-sm text-light-on-surface-variant">${[['verified','100% Authentic'],['local_shipping','Islandwide Delivery'],['chat','WhatsApp E-Bill']].map(x=>`<div class="flex items-center gap-gutter-xs">${ICON(x[0],'text-light-primary')}<span>${x[1]}</span></div>`).join('')}</div></div></div></section>
- <section class="py-section bg-light-surface-container-low border-t border-light-outline-variant/50"><div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-lg"><div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-sm"><div>${eyebrow('Explore More')}<h2 class="font-headline text-headline-md">You May Also Like</h2></div><div class="flex items-center gap-gutter-sm"><button data-a="rstep" data-d="-1" aria-label="Previous" class="w-9 h-9 rounded-full bg-light-surface-bright border border-light-outline-variant flex items-center justify-center hover:bg-light-secondary-container">${ICON('chevron_left')}</button><button data-a="rstep" data-d="1" aria-label="Next" class="w-9 h-9 rounded-full bg-light-surface-bright border border-light-outline-variant flex items-center justify-center hover:bg-light-secondary-container">${ICON('chevron_right')}</button><a href="${collectionUrl(p.cat)}" class="text-label-lg text-light-primary hover:underline ml-1">View Full Catalog</a></div></div>
-  <div class="overflow-x-auto overflow-y-hidden select-none touch-pan-x overscroll-x-contain scroll-smooth snap-x snap-mandatory pb-2"><div id="rg" class="flex w-full gap-gutter-lg">${others.map(x=>`<a href="${productUrl(x)}" draggable="false" class="w-[78%] sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 snap-start bg-light-surface-bright rounded-md p-gutter-md border border-light-outline-variant/60 flex flex-col gap-gutter-sm hover:-translate-y-0.5 transition-transform"><div class="aspect-square w-full overflow-hidden rounded bg-light-surface-container-low"><img loading="lazy" decoding="async" src="${x.img}" alt="${esc(x.name)}" class="w-full h-full object-cover"></div><div class="flex items-center justify-between gap-gutter-xs flex-wrap"><span class="text-label-sm uppercase text-light-primary">${esc(x.brand)}</span><span class="font-mono text-label-sm">${money(price(x))}</span></div><h3 class="font-headline text-title-md">${esc(x.name)}</h3></a>`).join('')}</div></div></div></section>`;
+ <section class="py-section bg-light-surface-container-low border-t border-light-outline-variant/50"><div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-lg"><div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-sm"><div>${eyebrow('Explore More')}<h2 class="font-headline text-headline-md">You May Also Like</h2></div><div class="flex items-center gap-gutter-sm"><button data-a="rstep" data-d="-1" aria-label="Previous recommendation" class="w-10 h-10 rounded-full bg-light-surface-bright border border-light-outline-variant flex items-center justify-center hover:bg-light-secondary-container">${ICON('chevron_left')}</button><button data-a="rstep" data-d="1" aria-label="Next recommendation" class="w-10 h-10 rounded-full bg-light-surface-bright border border-light-outline-variant flex items-center justify-center hover:bg-light-secondary-container">${ICON('chevron_right')}</button></div></div>
+  <div id="rviewport" class="w-full overflow-x-auto overflow-y-hidden select-none touch-pan-x overscroll-x-contain scroll-smooth snap-x snap-mandatory pb-4" aria-label="Swipe to browse recommended products"><div id="rg" class="flex w-max min-w-full items-stretch gap-4 sm:gap-5">${others.map(x=>`<a href="${productUrl(x)}" draggable="false" class="shrink-0 snap-start bg-[#FFFCF8] rounded-2xl p-3 sm:p-4 border border-[#E5D5CE] flex flex-col gap-3 shadow-sm hover:-translate-y-0.5 transition-transform" style="width:min(78vw,300px)"><div class="w-full overflow-hidden rounded-xl bg-[#F4EDE6]" style="aspect-ratio:1.12"><img loading="lazy" decoding="async" src="${x.img}" alt="${esc(x.name)}" class="block w-full h-full object-cover"></div><div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold uppercase tracking-wider text-[#793E5D]">${esc(x.brand)}</span><span class="font-mono text-sm font-bold text-[#512B43] whitespace-nowrap">${money(price(x))}</span></div><h3 class="font-headline text-base sm:text-lg leading-snug text-[#30202B] line-clamp-2 min-h-[2.8em]">${esc(x.name)}</h3></a>`).join('')}</div></div><p class="text-xs tracking-wide text-[#793E5D] text-center">Swipe to explore more products <span aria-hidden="true">←</span></p></div></section>`;
 }
 function descriptionMarkup(raw){
  const source=String(raw||'').replace(/\r\n?/g,'\n').replace(/\s+(?=#{1,3}\s)/g,'\n').replace(/\s+(?=[•]\s)/g,'\n').replace(/\s+(?=\d+\.\s)/g,'\n').replace(/\s+(?=-\s)/g,'\n');
