@@ -1226,6 +1226,56 @@ input:focus,textarea:focus,select:focus{
  #view .home-product-card footer button .material-symbols-outlined{font-size:15px!important}
 }
 
+
+/* Homepage product cards: show regular and sale prices together, cart action underneath */
+#view .home-product-card .home-card-footer{
+ display:flex!important;flex-direction:column!important;
+ align-items:stretch!important;justify-content:flex-start!important;
+ gap:10px!important;padding-top:12px!important;
+}
+#view .home-product-card .home-card-footer>div:first-child{
+ display:flex!important;flex-direction:row!important;
+ align-items:baseline!important;justify-content:flex-start!important;
+ flex-wrap:wrap!important;gap:8px!important;min-width:0!important;
+}
+#view .home-product-card .home-card-footer>div:first-child>div{
+ display:flex!important;flex-direction:row!important;
+ align-items:baseline!important;flex-wrap:wrap!important;gap:7px!important;
+}
+#view .home-product-card .home-card-footer>div:first-child>span{
+ font-size:clamp(17px,4.5vw,21px)!important;
+ line-height:1.15!important;white-space:nowrap!important;
+}
+#view .home-product-card .home-card-footer>div:first-child>div>span:first-child{
+ font-size:13px!important;white-space:nowrap!important;
+}
+#view .home-product-card .home-card-footer>div:first-child>div>span:nth-child(2){
+ font-size:10px!important;white-space:nowrap!important;
+}
+#view .home-product-card .home-card-footer>button{
+ display:flex!important;flex-direction:row!important;
+ width:100%!important;max-width:none!important;min-width:0!important;
+ height:42px!important;min-height:42px!important;
+ align-items:center!important;justify-content:center!important;
+ gap:7px!important;padding:0 12px!important;
+ border-radius:999px!important;white-space:nowrap!important;
+ font-size:12px!important;line-height:1!important;
+}
+#view .home-product-card .home-card-footer>button span{
+ display:inline!important;white-space:nowrap!important;
+ font-size:12px!important;line-height:1!important;
+}
+#view .home-product-card .home-card-footer>button .material-symbols-outlined{
+ display:inline-block!important;font-size:17px!important;
+}
+@media(max-width:639px){
+ #view .home-product-card .home-card-footer{gap:9px!important;padding-top:10px!important}
+ #view .home-product-card .home-card-footer>div:first-child{gap:7px!important}
+ #view .home-product-card .home-card-footer>div:first-child>span{font-size:18px!important}
+ #view .home-product-card .home-card-footer>button{height:40px!important;min-height:40px!important;font-size:11px!important}
+ #view .home-product-card .home-card-footer>button span{font-size:11px!important}
+}
+
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TV72XZ83L9"></script>
 <script>
@@ -1395,7 +1445,7 @@ const homeCard=p=>{const ok=avail(p);return `<article class="home-product-card s
 <a href="${productUrl(p)}" class="relative aspect-square w-full overflow-hidden rounded bg-light-surface-container-low block"><img loading="lazy" decoding="async" src="${p.img}" alt="${esc(p.name)}" class="w-full h-full object-cover ${ok?'':'opacity-75'}">${p.badge?`<span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-label-sm uppercase tracking-wider">${p.badge}</span>`:''}</a>
 <div class="flex flex-col gap-gutter-xs"><span class="text-label-sm uppercase tracking-wider text-light-primary">${esc(p.brand)}</span><h3 class="font-headline text-title-lg"><a href="${productUrl(p)}" class="hover:text-light-primary">${esc(p.name)}</a></h3></div>
 <p class="text-body-md text-light-on-surface-variant">${esc(p.desc)}</p></div>
-<footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/40">${priceBlock(p)}<button data-a="add" data-id="${p.id}" ${ok?'':'disabled'} class="${PRI}gap-gutter-xs px-gutter-md py-2 text-label-sm ${ok?'':'opacity-40 cursor-not-allowed'}">${ICON(ok?'add_shopping_cart':'block','!text-[16px]')}<span>${ok?'Add to Cart':'Out of Stock'}</span></button></footer></article>`};
+<footer class="home-card-footer flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/40">${priceBlock(p)}<button data-a="add" data-id="${p.id}" ${ok?'':'disabled'} class="${PRI}gap-gutter-xs px-gutter-md py-2 text-label-sm ${ok?'':'opacity-40 cursor-not-allowed'}">${ICON(ok?'add_shopping_cart':'block','!text-[16px]')}<span>${ok?'Add to Cart':'Out of Stock'}</span></button></footer></article>`};
 const catCard=p=>{const ok=avail(p);return `<article class="bg-light-surface-bright rounded-md p-2 sm:p-gutter-md border border-light-outline-variant/60 flex flex-col justify-between gap-2 sm:gap-gutter-md h-full min-w-0 hover:-translate-y-0.5 transition-transform"><div class="flex flex-col gap-gutter-sm">
 <a href="${productUrl(p)}" class="relative aspect-square w-full overflow-hidden rounded bg-light-surface-container-low block"><img loading="lazy" decoding="async" src="${p.img}" alt="${esc(p.name)}" class="w-full h-full object-cover">${p.disc>0?`<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-mono text-label-sm">-${p.disc}%</span>`:''}</a>
 <div class="flex items-center justify-between gap-1 flex-wrap"><span class="text-[10px] sm:text-label-sm uppercase tracking-wider text-light-primary">${esc(p.brand)}</span>${stockPill(ok)}</div>
